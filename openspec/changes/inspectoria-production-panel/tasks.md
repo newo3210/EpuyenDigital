@@ -141,8 +141,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output — `Tests 8 failed | 1 passed (9)`; report §7.12
 - [x] 7.13 Implement `worker/src/features/health/**`, `infrastructure/heartbeat.ts`, `infrastructure/error-log.ts`
   - Evidence: tests green — `Test Files 69 passed (69) / Tests 711 passed (711)`, typecheck 0, lint 0; report §7.13
-- [ ] 7.14 Commit series `fix(worker): …` / `refactor(worker): remove vision traits` (one commit per fix)
-  - Evidence: commit SHAs in report
+- [x] 7.14 Commit series `fix(worker): …` / `refactor(worker): remove vision traits` (one commit per fix)
+  - Evidence: commit SHAs in report — §7.14 (`c1c6d0c`, `0638ace`, `cca0eac`, `be1d3ff`, `de3f557`, `b8878ce`, `9674237`)
 
 ## 8. Auth: username login (TDD)
 

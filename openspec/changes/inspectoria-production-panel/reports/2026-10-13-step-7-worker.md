@@ -182,3 +182,17 @@ Test support: `HealthStore` port in `infrastructure/store.ts`, `worker/src/test/
  Test Files  69 passed (69)   Tests  711 passed (711)
  typecheck 0; lint 0
 ```
+
+## 7.14 Commit series
+
+| Commit | Subject | Tasks |
+|---|---|---|
+| `c1c6d0c` | fix(worker): fail-closed env schema, boot exit and worker scripts | 7.1–7.2 |
+| `0638ace` | refactor(worker): remove vision traits analysis (D17) | 7.3 |
+| `cca0eac` | fix(worker): evolution v2.3.7 client with zod parsing and numbered text menus | 7.4–7.5 |
+| `be1d3ff` | fix(worker): decrypt media through Evolution, sniff images and re-prompt on final failure | 7.6–7.7 |
+| `de3f557` | fix(worker): complete registration after pending photos and send privacy notice at the end | 7.8–7.9 |
+| `b8878ce` | fix(worker): send mode from org_settings only, exponential backoff and final failed row | 7.10–7.11 |
+| `9674237` | feat(worker): heartbeat, connection state poll and redacted error logs on final job failure | 7.12–7.13 |
+
+Each commit pairs the failing tests with their fix (one commit per fix).
