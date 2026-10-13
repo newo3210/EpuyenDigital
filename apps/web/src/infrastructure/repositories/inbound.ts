@@ -1,121 +1,83 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { EvolutionWebhook, JobPayload } from "@epuyen/shared";
+import type { Json } from '@epuyen/shared';
 import type {
+  InboundMessage,
   InboundStore,
-  LineContext,
   PersistResult,
-} from "@/features/whatsapp-inbound/ingest-event";
+  ProcessInboundJob,
+} from '@/features/whatsapp-inbound/ingest-event';
+import { RepositoryError, type DbClient } from './errors';
+import { consumePreviousSecret, findLineByInstance, stampWebhook } from './lines';
 
-// Supabase inbound store - service-role persist + job enqueue
+// Supabase inbound store - service-role adapter of the webhook store port
 
-let cached: InboundStore | null = null;
-
-export function getSupabaseInboundStore(): InboundStore {
-  if (cached) return cached;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new Error("SUPABASE_NOT_CONFIGURED");
-  }
-  const client = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  cached = new SupabaseInboundStore(client);
-  return cached;
+// findMessageId - existing row id for a (line, external id) pair; null when absent.
+async function findMessageId(client: DbClient, lineId: string, externalId: string): Promise<string | null> {
+  const { data, error } = await client
+    .from('messages')
+    .select('id')
+    .eq('line_id', lineId)
+    .eq('external_id', externalId)
+    .maybeSingle();
+  if (error) throw new RepositoryError('inbound.read_failed', error.message);
+  return data?.id ?? null;
 }
 
-export class SupabaseInboundStore implements InboundStore {
-  constructor(private readonly client: SupabaseClient) {}
+// persistMessage - idempotent upsert on (line_id, external_id); duplicates resolve to the stored id.
+async function persistMessage(client: DbClient, message: InboundMessage): Promise<PersistResult> {
+  const { data, error } = await client
+    .from('messages')
+    .upsert(
+      {
+        org_id: message.orgId,
+        area_id: message.areaId,
+        line_id: message.lineId,
+        external_id: message.externalId,
+        direction: message.direction,
+        origin: message.origin,
+        delivery_status: message.deliveryStatus,
+        phone_normalized: message.phoneNormalized,
+        kind: message.kind,
+        body: message.body,
+        media_url: message.mediaUrl,
+        media_mime: message.mediaMime,
+        latitude: message.latitude,
+        longitude: message.longitude,
+        push_name: message.pushName,
+        raw: message.raw as Json,
+      },
+      { onConflict: 'line_id,external_id', ignoreDuplicates: true },
+    )
+    .select('id')
+    .maybeSingle();
+  if (error) throw new RepositoryError('inbound.write_failed', error.message);
+  if (data?.id) return { status: 'inserted', messageId: data.id };
 
-  async findLineByInstance(instance: string): Promise<LineContext | null> {
-    const { data: line, error } = await this.client
-      .from("whatsapp_lines")
-      .select("id, org_id, evolution_instance")
-      .eq("evolution_instance", instance)
-      .maybeSingle();
-    if (error || !line) return null;
+  const existingId = await findMessageId(client, message.lineId, message.externalId);
+  if (!existingId) throw new RepositoryError('inbound.write_failed', 'upsert returned no row and none exists');
+  return { status: 'duplicate', messageId: existingId };
+}
 
-    const { data: secret } = await this.client
-      .from("whatsapp_line_secrets")
-      .select("webhook_secret")
-      .eq("line_id", line.id)
-      .maybeSingle();
+// enqueueProcessInbound - pending job row tagged with org and area; payload follows the shared job contract.
+async function enqueueProcessInbound(client: DbClient, job: ProcessInboundJob): Promise<void> {
+  const { error } = await client.from('jobs').insert({
+    org_id: job.orgId,
+    area_id: job.areaId,
+    job_type: 'process_inbound',
+    status: 'pending',
+    payload: { type: 'process_inbound', messageId: job.messageId, lineId: job.lineId, orgId: job.orgId },
+  });
+  if (error) throw new RepositoryError('inbound.write_failed', error.message);
+}
 
-    return {
-      lineId: line.id as string,
-      orgId: line.org_id as string,
-      instance: line.evolution_instance as string,
-      webhookSecret: (secret?.webhook_secret as string | null) ?? null,
-    };
-  }
-
-  async persistInbound(params: {
-    line: LineContext;
-    event: EvolutionWebhook;
-  }): Promise<PersistResult> {
-    const row = {
-      org_id: params.line.orgId,
-      line_id: params.line.lineId,
-      external_id: params.event.externalId,
-      // fromMe is phone-side outbound echo; never drives process_inbound
-      direction: params.event.fromMe ? "outbound" : "inbound",
-      phone_normalized: params.event.phoneNormalized,
-      kind: params.event.kind,
-      body: params.event.text ?? null,
-      media_url: params.event.mediaUrl ?? null,
-      media_mime: params.event.mediaMime ?? null,
-      latitude: params.event.latitude ?? null,
-      longitude: params.event.longitude ?? null,
-      raw: params.event,
-    };
-
-    const { data, error } = await this.client
-      .from("messages")
-      .upsert(row, { onConflict: "line_id,external_id", ignoreDuplicates: true })
-      .select("id")
-      .maybeSingle();
-
-    if (error) {
-      const { data: existing } = await this.client
-        .from("messages")
-        .select("id")
-        .eq("line_id", params.line.lineId)
-        .eq("external_id", params.event.externalId)
-        .maybeSingle();
-      if (existing?.id) {
-        return { status: "duplicate", messageId: existing.id as string };
-      }
-      throw error;
-    }
-
-    if (!data?.id) {
-      const { data: existing } = await this.client
-        .from("messages")
-        .select("id")
-        .eq("line_id", params.line.lineId)
-        .eq("external_id", params.event.externalId)
-        .maybeSingle();
-      if (!existing?.id) {
-        throw new Error("MESSAGE_UPSERT_FAILED");
-      }
-      return { status: "duplicate", messageId: existing.id as string };
-    }
-
-    return { status: "inserted", messageId: data.id as string };
-  }
-
-  async enqueueJob(payload: JobPayload): Promise<void> {
-    const { error } = await this.client.from("jobs").insert({
-      org_id:
-        payload.type === "send_outbound"
-          ? null
-          : "orgId" in payload
-            ? payload.orgId
-            : null,
-      job_type: payload.type,
-      payload,
-      status: "pending",
-    });
-    if (error) throw error;
-  }
+// createSupabaseInboundStore - binds the repository functions to one (admin) client.
+export function createSupabaseInboundStore(client: DbClient): InboundStore {
+  return {
+    findLineByInstance: (instance) => findLineByInstance(client, instance),
+    stampWebhook: async (lineId, stamp) => {
+      await stampWebhook(client, lineId, stamp);
+    },
+    consumePreviousSecret: (lineId) => consumePreviousSecret(client, lineId),
+    persistMessage: (message) => persistMessage(client, message),
+    enqueueProcessInbound: (job) => enqueueProcessInbound(client, job),
+  };
 }

@@ -34,6 +34,31 @@ function isGroupJid(jid: string): boolean {
   return jid.includes("@g.us") || jid.includes("@broadcast");
 }
 
+// Envelope metadata - event name (canonical dotted lowercase) and instance named by Evolution.
+export type EvolutionEnvelope = { event: string | null; instance: string | null };
+
+export const MESSAGES_UPSERT_EVENT = "messages.upsert";
+
+export function readEvolutionEnvelope(raw: unknown): EvolutionEnvelope {
+  const envelope = asRecord(raw);
+  const event = readString(envelope, "event");
+  return {
+    event: event ? event.toLowerCase().replace(/_/g, ".") : null,
+    instance: readString(envelope, "instance") ?? null,
+  };
+}
+
+// sanitizeRawPayload - copy of the envelope without the instance token and inline base64 media.
+export function sanitizeRawPayload(raw: unknown): Record<string, unknown> {
+  const copy = structuredClone(asRecord(raw));
+  delete copy.apikey;
+  const data = asRecord(copy.data);
+  const message = asRecord(data.message);
+  delete message.base64;
+  delete data.base64;
+  return copy;
+}
+
 // normalizeEvolutionPayload - thin presentation mapping (no I/O)
 export function normalizeEvolutionPayload(raw: unknown): {
   ignored: boolean;
@@ -44,10 +69,10 @@ export function normalizeEvolutionPayload(raw: unknown): {
   const data = asRecord(envelope.data ?? envelope);
   const key = asRecord(data.key);
   const remoteJid = readString(key, "remoteJid") ?? readString(data, "remoteJid") ?? "";
-  const instance =
-    readString(envelope, "instance") ??
-    readString(data, "instance") ??
-    "inspectoria";
+  const instance = readString(envelope, "instance") ?? readString(data, "instance");
+  if (!instance) {
+    return { ignored: true, reason: "invalid" };
+  }
 
   if (remoteJid.includes("@broadcast") || readString(data, "broadcast") === "true") {
     return { ignored: true, reason: "broadcast" };

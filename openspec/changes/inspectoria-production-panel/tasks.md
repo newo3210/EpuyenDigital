@@ -102,16 +102,16 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 - [x] 6.1 Spike (timebox 2 h) against local `evoapicloud/evolution-api:v2.3.7` (no pairing needed for shape checks; pairing-dependent checks deferred to 13.2): confirm `/chat/getBase64FromMediaMessage`, `/message/sendText`, `/message/sendMedia`, `/instance/connectionState`, `/webhook/set` (headers, `base64: false`) from docs + responses; sanitized fixtures under `worker/src/test/fixtures/evolution/` and `apps/web/src/test/fixtures/evolution/`
   - Evidence: `reports/2026-10-13-step-6-evolution-spike.md` with docs links, sanitized responses, D8 fallback decisions — header auth confirmed (no `?s=` fallback), getBase64 `{key,message}` confirmed, 18 fixtures; findings: `apikey` instance token in webhook body (stripped in 6.5), Windows host reachable only via WSL gateway (12.8), compose provider missing (12.8)
-- [ ] 6.2 Failing tests `features/whatsapp-inbound/verify-secret.test.ts` (hash compare, previous within/after grace, consume on first new use, missing hash → 503)
-  - Evidence: failing output
-- [ ] 6.3 Implement `verify-secret.ts` + `repositories/lines.ts`
-  - Evidence: tests green
-- [ ] 6.4 Failing tests `ingest-event.ts` / `route.test.ts` (area tagging, fromMe → `origin = handset` no job, base64 stripped from `raw`, `download_media` without URL, unknown instance 404 no stamp, missing env → 503 `SERVICE_MISCONFIGURED` + redacted `logError`)
-  - Evidence: failing output
-- [ ] 6.5 Implement ingest + thin route (no store selection logic)
-  - Evidence: tests green; `route.ts` under 40 lines
-- [ ] 6.6 Commit `fix(webhook): hashed line secret, fail-closed config and area tagging`
-  - Evidence: commit SHA
+- [x] 6.2 Failing tests `features/whatsapp-inbound/verify-secret.test.ts` (hash compare, previous within/after grace, consume on first new use, missing hash → 503)
+  - Evidence: failing output — `Tests 11 failed | 1 passed (12)` (`hashWebhookSecret is not a function`); see `reports/2026-10-13-step-6-webhook.md`
+- [x] 6.3 Implement `verify-secret.ts` + `repositories/lines.ts`
+  - Evidence: tests green — `Test Files 2 passed / Tests 21 passed` (verify-secret 12 + lines 9; hash matches the SQL seed digest)
+- [x] 6.4 Failing tests `ingest-event.ts` / `route.test.ts` (area tagging, fromMe → `origin = handset` no job, base64 stripped from `raw`, `download_media` without URL, unknown instance 404 no stamp, missing env → 503 `SERVICE_MISCONFIGURED` + redacted `logError`)
+  - Evidence: failing output — `Tests 20 failed | 17 passed (37)` (ingest 18/18, route 2/7); `download_media` asserted as "webhook never enqueues it, no URL in jobs"; shared contract change sequenced to 7.5/7.7 (report deviation 1)
+- [x] 6.5 Implement ingest + thin route (no store selection logic)
+  - Evidence: tests green; `route.ts` under 40 lines — 79/79 in webhook scope, full suite 59 files / 609 tests, typecheck + lint 0, pgTAP 374 PASS, `npm run build` OK; `route.ts` 29 lines; local smoke 200/200(dup)/401 + DB rows verified
+- [x] 6.6 Commit `fix(webhook): hashed line secret, fail-closed config and area tagging`
+  - Evidence: commit SHA — see `git log` (`fix(webhook): hashed line secret, fail-closed config and area tagging`); related fixes `a08c525` (shared imports) and `4fa1567` (edge instrumentation)
 
 ## 7. Worker fixes (TDD)
 
