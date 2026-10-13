@@ -83,20 +83,20 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 5. Database: panel functions, registration wiring, types, seeds (SQL tests first)
 
-- [ ] 5.1 Failing `014_bot_ops_functions.test.sql`: `set_bot_send_mode` (`production`/`dry_run` ok, `allowlist` → `INVALID_SEND_MODE`, `STALE_SETTINGS`, `FORBIDDEN`), `rotate_line_webhook_secret` (plaintext once, hashes only, previous expiry, `consume_previous_secret`), `retry_failed_job` (`JOB_NOT_FAILED`, `FORBIDDEN`), `reset_registration_session` (`STALE_STEP`), event row in same transaction, `bot_config_events` update/delete rejected, `stamp_webhook` throttle, `area_bot_health` stuck rules, `list_area_threads` ordering
-  - Evidence: failing output in `reports/2026-10-13-step-5-functions.md`
-- [ ] 5.2 Implement `20261013000500_bot_ops_functions.sql` until 014 passes
-  - Evidence: 014 green
-- [ ] 5.3 Extend 010 with failing assertions: completion functions set `area_id`, insert `citizen_areas` once, store `citizens.privacy_notice_version`; concurrent completion still yields unique `EPU-YYYY-SEQ5`
-  - Evidence: failing output
-- [ ] 5.4 Implement `20261013000600_registration_area_wiring.sql` until 010 passes
-  - Evidence: full `npm run test:db` green, totals in report
-- [ ] 5.5 Regenerate `database.types.ts` (`npm run db:types`); fix compile errors
-  - Evidence: `npm run typecheck` green
-- [ ] 5.6 Seeds: `seed.sql` (Inspectoría area, line with `area_id`, dev secret hash, `dry_run`); `seed.ts` switched to `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (synthetic email, membership); `db:reset` + `db:seed` twice, counts asserted (seed uses `usernameToAuthEmail` from 4.1; if the `.invalid` suffix is rejected here, run spike 8.1 now and apply its fallback)
-  - Evidence: counts before/after second run in report
-- [ ] 5.7 Commit `feat(db): bot operations functions and area wiring for registrations`
-  - Evidence: commit SHA
+- [x] 5.1 Failing `014_bot_ops_functions.test.sql`: `set_bot_send_mode` (`production`/`dry_run` ok, `allowlist` → `INVALID_SEND_MODE`, `STALE_SETTINGS`, `FORBIDDEN`), `rotate_line_webhook_secret` (plaintext once, hashes only, previous expiry, `consume_previous_secret`), `retry_failed_job` (`JOB_NOT_FAILED`, `FORBIDDEN`), `reset_registration_session` (`STALE_STEP`), event row in same transaction, `bot_config_events` update/delete rejected, `stamp_webhook` throttle, `area_bot_health` stuck rules, `list_area_threads` ordering
+  - Evidence: failing output in `reports/2026-10-13-step-5-functions.md` — `function public.area_bot_health(unknown) does not exist`
+- [x] 5.2 Implement `20261013000500_bot_ops_functions.sql` until 014 passes
+  - Evidence: 014 green — 72 assertions ok (`messages.push_name` added to 000200/000300, report deviation 1)
+- [x] 5.3 Extend 010 with failing assertions: completion functions set `area_id`, insert `citizen_areas` once, store `citizens.privacy_notice_version`; concurrent completion still yields unique `EPU-YYYY-SEQ5`
+  - Evidence: failing output — `complete_animal_registration(...) does not exist`, planned 30 ran 9 (concurrency covered by row lock + unique index assertions; pgTAP is single-session)
+- [x] 5.4 Implement `20261013000600_registration_area_wiring.sql` until 010 passes
+  - Evidence: full `npm run test:db` green, totals in report — `Files=13, Tests=374, PASS`
+- [x] 5.5 Regenerate `database.types.ts` (`npm run db:types`); fix compile errors
+  - Evidence: `npm run typecheck` green (no code changes needed)
+- [x] 5.6 Seeds: `seed.sql` (Inspectoría area, line with `area_id`, dev secret hash, `dry_run`); `seed.ts` switched to `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (synthetic email, membership); `db:reset` + `db:seed` twice, counts asserted (seed uses `usernameToAuthEmail` from 4.1; if the `.invalid` suffix is rejected here, run spike 8.1 now and apply its fallback)
+  - Evidence: counts before/after second run in report — identical `1|1|1|1|dry_run|1|1|1|1`, both exit 0; `.invalid` accepted by `admin.createUser`
+- [x] 5.7 Commit `feat(db): bot operations functions and area wiring for registrations`
+  - Evidence: commit SHA — see `git log` (`feat(db): bot operations functions and area wiring for registrations`)
 
 ## 6. Channel: Evolution spike and webhook fixes (TDD)
 

@@ -74,13 +74,13 @@ If `npm run db:start` cannot run on Podman:
 | `npm run db:reset` | Recreate the local database from migrations (run `db:seed` afterwards) |
 | `npm run db:push` | Apply migrations to the linked cloud project |
 | `npm run db:types` | Regenerate `packages/shared/src/contracts/database.types.ts` from the local schema |
-| `npm run db:seed` | Idempotent seed: organization `epuyen` + admin operator from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` |
+| `npm run db:seed` | Idempotent seed: organization `epuyen`, area `inspectoria`, admin operator from `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (Inspectoría lead) |
 
 ## Seeding and first login
 
-1. Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (at least 10 characters) in `.env.local` (never commit them).
+1. Set `SEED_ADMIN_USERNAME` (lowercase, e.g. `admin`) and `SEED_ADMIN_PASSWORD` (at least 10 characters) in `.env.local` (never commit them). The auth email is the synthetic `<username>@users.epuyen.invalid`.
 2. `npm run db:seed` (safe to run again; it does not duplicate rows or reset the password).
-3. Open http://localhost:3000/login and sign in with those credentials.
+3. Open http://localhost:3000/login and sign in with those credentials (username login lands with group 8 of `inspectoria-production-panel`; until then use the synthetic email).
 
 Inactive accounts or users without a profile are signed out and sent back to `/login` with a notice. Public signup is disabled (`[auth] enable_signup = false`, passwords ≥ 10 characters). Operators, areas and role editing arrive with the next change (`areas-operators-admin`); until then, extra local users are created with the Supabase admin API or Studio plus a `profiles` row.
 

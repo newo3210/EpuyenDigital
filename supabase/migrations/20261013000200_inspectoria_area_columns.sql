@@ -67,12 +67,14 @@ alter table public.jobs
     references public.areas (id, org_id);
 
 -- ---------------------------------------------------------------------------
--- Messages - origin, delivery status and redacted error code
+-- Messages - origin, delivery status, redacted error code, WhatsApp push name (raw stays hidden)
 -- ---------------------------------------------------------------------------
 alter table public.messages
   add column origin text,
   add column error_code text
     check (error_code is null or char_length(error_code) <= 64),
+  add column push_name text
+    check (push_name is null or char_length(push_name) <= 100),
   add constraint messages_delivery_status_check
     check (
       delivery_status is null

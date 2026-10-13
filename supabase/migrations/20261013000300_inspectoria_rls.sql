@@ -40,7 +40,7 @@ to authenticated;
 grant select (
   id, org_id, line_id, area_id, external_id, direction, phone_normalized, kind, body,
   media_url, media_mime, storage_path, latitude, longitude, delivery_status, origin,
-  error_code, created_at
+  error_code, push_name, created_at
 ) on public.messages to authenticated;
 
 grant select (

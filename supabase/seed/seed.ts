@@ -1,16 +1,18 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { usernameSchema, usernameToAuthEmail } from '@epuyen/shared';
 import { z } from 'zod';
 
-// Seed constants - the municipality organization and the admin display name.
+// Seed constants - municipality organization, Inspectoría area and the admin display name.
 const ORGANIZATION = { slug: 'epuyen', name: 'Municipalidad de Epuyén' } as const;
+const AREA = { slug: 'inspectoria', name: 'Inspectoría' } as const;
 const ADMIN_FULL_NAME = 'Administrador';
 const LIST_USERS_PAGE_SIZE = 200;
 
-// Seed env schema - service role access plus the initial admin credentials.
+// Seed env schema - service role access plus the initial admin username and password.
 const seedEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  SEED_ADMIN_EMAIL: z.string().email(),
+  SEED_ADMIN_USERNAME: usernameSchema,
   SEED_ADMIN_PASSWORD: z.string().min(10),
 });
 
@@ -35,6 +37,17 @@ async function upsertOrganization(admin: SupabaseClient): Promise<string> {
   return data.id as string;
 }
 
+// Area upsert - Inspectoría, idempotent by (org_id, slug).
+async function upsertArea(admin: SupabaseClient, orgId: string): Promise<string> {
+  const { data, error } = await admin
+    .from('areas')
+    .upsert({ org_id: orgId, ...AREA }, { onConflict: 'org_id,slug' })
+    .select('id')
+    .single();
+  if (error) throw new Error(`areas upsert failed: ${error.message}`);
+  return data.id as string;
+}
+
 // Auth user lookup - pages through users because the Admin API has no get-by-email.
 async function findUserIdByEmail(admin: SupabaseClient, email: string): Promise<string | null> {
   const target = email.toLowerCase();
@@ -47,13 +60,14 @@ async function findUserIdByEmail(admin: SupabaseClient, email: string): Promise<
   }
 }
 
-// Admin auth user - created only when absent (existing password is never changed).
+// Admin auth user - synthetic non-deliverable email; created only when absent (password never changed).
 async function ensureAdminUser(admin: SupabaseClient, env: SeedEnv): Promise<{ id: string; created: boolean }> {
-  const existingId = await findUserIdByEmail(admin, env.SEED_ADMIN_EMAIL);
+  const email = usernameToAuthEmail(env.SEED_ADMIN_USERNAME, ORGANIZATION.slug);
+  const existingId = await findUserIdByEmail(admin, email);
   if (existingId) return { id: existingId, created: false };
 
   const { data, error } = await admin.auth.admin.createUser({
-    email: env.SEED_ADMIN_EMAIL,
+    email,
     password: env.SEED_ADMIN_PASSWORD,
     email_confirm: true,
   });
@@ -61,8 +75,13 @@ async function ensureAdminUser(admin: SupabaseClient, env: SeedEnv): Promise<{ i
   return { id: data.user.id, created: true };
 }
 
-// Admin profile - inserted once; on re-runs only enforces org, admin role and active flag.
-async function ensureAdminProfile(admin: SupabaseClient, userId: string, orgId: string): Promise<boolean> {
+// Admin profile - inserted once with the username; re-runs only enforce org, admin role and active flag.
+async function ensureAdminProfile(
+  admin: SupabaseClient,
+  userId: string,
+  orgId: string,
+  username: string,
+): Promise<boolean> {
   const { data: existing, error: readError } = await admin
     .from('profiles')
     .select('id')
@@ -74,12 +93,20 @@ async function ensureAdminProfile(admin: SupabaseClient, userId: string, orgId: 
     ? await admin.from('profiles').update({ org_id: orgId, role: 'admin', is_active: true }).eq('id', userId)
     : await admin
         .from('profiles')
-        .insert({ id: userId, org_id: orgId, full_name: ADMIN_FULL_NAME, role: 'admin', is_active: true });
+        .insert({ id: userId, org_id: orgId, full_name: ADMIN_FULL_NAME, role: 'admin', is_active: true, username });
   if (error) throw new Error(`profiles write failed: ${error.message}`);
   return !existing;
 }
 
-// Entry point - org, admin user, admin profile; prints a summary without secrets.
+// Admin membership - Inspectoría lead, idempotent by (area_id, user_id).
+async function ensureMembership(admin: SupabaseClient, areaId: string, userId: string): Promise<void> {
+  const { error } = await admin
+    .from('area_members')
+    .upsert({ area_id: areaId, user_id: userId, is_lead: true }, { onConflict: 'area_id,user_id' });
+  if (error) throw new Error(`area_members upsert failed: ${error.message}`);
+}
+
+// Entry point - org, area, admin user, profile, membership; prints a summary without secrets.
 async function main(): Promise<void> {
   const env = parseSeedEnv(process.env);
   const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
@@ -87,11 +114,13 @@ async function main(): Promise<void> {
   });
 
   const orgId = await upsertOrganization(admin);
+  const areaId = await upsertArea(admin, orgId);
   const user = await ensureAdminUser(admin, env);
-  const profileCreated = await ensureAdminProfile(admin, user.id, orgId);
+  const profileCreated = await ensureAdminProfile(admin, user.id, orgId, env.SEED_ADMIN_USERNAME);
+  await ensureMembership(admin, areaId, user.id);
 
   console.log(
-    `Seed OK - organization "${ORGANIZATION.slug}" (${orgId}); admin user ${user.created ? 'created' : 'already existed'}; admin profile ${profileCreated ? 'created' : 'updated'}.`,
+    `Seed OK - organization "${ORGANIZATION.slug}" (${orgId}); area "${AREA.slug}"; admin "${env.SEED_ADMIN_USERNAME}" ${user.created ? 'created' : 'already existed'}; profile ${profileCreated ? 'created' : 'updated'}; membership ensured.`,
   );
 }
 
