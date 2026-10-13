@@ -181,10 +181,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 11. Panel: Registrations
 
-- [ ] 11.1 Failing tests `features/registrations/*` (search schema, list mapping with photo count, detail incl. `unknown` rabies, "Sin ubicación", health-card label, signed URLs 300 s with user client, no traits fields)
-  - Evidence: failing output in `reports/2026-10-13-step-11-registrations.md`
-- [ ] 11.2 Implement repositories + `infrastructure/storage/animal-media.ts` + pages `registrations`, `registrations/[animalId]`, citizens tab
-  - Evidence: tests green
+- [x] 11.1 Failing tests `features/registrations/*` (search schema, list mapping with photo count, detail incl. `unknown` rabies, "Sin ubicación", health-card label, signed URLs 300 s with user client, no traits fields)
+  - Evidence: failing output in `reports/2026-10-13-step-11-registrations.md` — `Test Files 8 failed (8)`
+- [x] 11.2 Implement repositories + `infrastructure/storage/animal-media.ts` + pages `registrations`, `registrations/[animalId]`, citizens tab
+  - Evidence: tests green — `940 passed (940)`, typecheck 0, lint 0; local PostgREST select check in report §11.2
 - [ ] 11.3 Commit `feat(panel): area registrations with signed photo URLs`
   - Evidence: commit SHA
 
