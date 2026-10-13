@@ -1,0 +1,23 @@
+change: inspectoria-production-panel
+status: approved
+created: 2026-10-13
+approved: 2026-10-13
+approved_by: human (product owner), via parent agent
+approval_notes: >
+  Plan approved with adjustments (proposal "Human decisions" #1-#9): privacy notice at the end, no legal sign-off;
+  existing Vercel project (link, not create); no allowlist, bootstrap in production mode, dry_run kept as kill switch;
+  vision/traits removed; username + password login; previews fail closed.
+roadmap_phase: "1 + 2 (partial) + 2.1-inserted + 7 (partial)"
+requirements: [FND-01, FND-02, FND-04, FND-05, FND-06, WA-02, WA-03, WA-04, WA-05, WA-09, WA-11, WA-12, INSP-PET-01, INSP-PET-02, INSP-PET-03, INSP-PET-04, INSP-PET-05, INSP-PET-06, INSP-PET-07, INSP-PET-08, OPS-04]
+descoped: [INSP-PET-07 vision traits]
+absorbs: [inspectoria-pet-registry-ux-v2]
+branch: feature/inspectoria-production-panel
+base_branch: spike/evolution-whatsapp-inbound
+merge_source: origin/cursor/inspectoria-pet-registry-ux-v2-4cd2
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  specs: specs/
