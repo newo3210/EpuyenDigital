@@ -1,0 +1,7 @@
+{
+  "status": 400,
+  "error": "Bad Request",
+  "response": {
+    "message": ["Message not found"]
+  }
+}

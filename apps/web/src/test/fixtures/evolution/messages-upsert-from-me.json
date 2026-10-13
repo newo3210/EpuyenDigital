@@ -1,0 +1,26 @@
+{
+  "event": "messages.upsert",
+  "instance": "inspectoria",
+  "data": {
+    "key": {
+      "remoteJid": "5492944000001@s.whatsapp.net",
+      "fromMe": true,
+      "id": "3EB0A1B2C3D4E5F60004"
+    },
+    "pushName": "Você",
+    "status": "SERVER_ACK",
+    "message": {
+      "conversation": "Hola, te escribo desde la oficina"
+    },
+    "contextInfo": null,
+    "messageType": "conversation",
+    "messageTimestamp": 1791900180,
+    "instanceId": "00000000-0000-4000-8000-0000000000e1",
+    "source": "android"
+  },
+  "destination": "http://localhost:3000/api/webhooks/evolution",
+  "date_time": "2026-10-13T09:53:00.000Z",
+  "sender": "5492944000999@s.whatsapp.net",
+  "server_url": "http://localhost:8080",
+  "apikey": "<instance-token-redacted>"
+}

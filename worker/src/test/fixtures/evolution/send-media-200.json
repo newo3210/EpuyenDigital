@@ -1,0 +1,23 @@
+{
+  "key": {
+    "remoteJid": "5492944000001@s.whatsapp.net",
+    "fromMe": true,
+    "id": "3EB0F0E1D2C3B4A50002"
+  },
+  "pushName": "",
+  "status": "PENDING",
+  "message": {
+    "imageMessage": {
+      "url": "https://mmg.whatsapp.net/o1/v/t62.7118-24/f1/m231/outbound.enc",
+      "mimetype": "image/png",
+      "caption": "Así se comparte la ubicación",
+      "fileLength": "20481",
+      "directPath": "/o1/v/t62.7118-24/f1/m231/outbound.enc"
+    }
+  },
+  "contextInfo": null,
+  "messageType": "imageMessage",
+  "messageTimestamp": 1791900360,
+  "instanceId": "00000000-0000-4000-8000-0000000000e1",
+  "source": "unknown"
+}

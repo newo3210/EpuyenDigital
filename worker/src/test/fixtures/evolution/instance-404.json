@@ -1,0 +1,7 @@
+{
+  "status": 404,
+  "error": "Not Found",
+  "response": {
+    "message": ["The \"inspectoria\" instance does not exist"]
+  }
+}

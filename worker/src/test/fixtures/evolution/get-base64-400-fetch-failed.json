@@ -1,0 +1,7 @@
+{
+  "status": 400,
+  "error": "Bad Request",
+  "response": {
+    "message": ["Error: Failed to fetch stream from https://mmg.whatsapp.net/v/x"]
+  }
+}

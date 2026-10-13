@@ -1,0 +1,7 @@
+{
+  "status": 500,
+  "error": "Internal Server Error",
+  "response": {
+    "message": "Cannot read properties of undefined (reading 'onWhatsApp')"
+  }
+}

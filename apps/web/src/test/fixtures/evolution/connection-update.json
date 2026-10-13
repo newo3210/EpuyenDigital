@@ -1,0 +1,13 @@
+{
+  "event": "connection.update",
+  "instance": "inspectoria",
+  "data": {
+    "instance": "inspectoria",
+    "state": "connecting",
+    "statusReason": 200
+  },
+  "destination": "http://localhost:3000/api/webhooks/evolution",
+  "date_time": "2026-10-13T09:49:20.751Z",
+  "server_url": "http://localhost:8080",
+  "apikey": "<instance-token-redacted>"
+}

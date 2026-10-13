@@ -1,0 +1,17 @@
+{
+  "key": {
+    "remoteJid": "5492944000001@s.whatsapp.net",
+    "fromMe": true,
+    "id": "3EB0F0E1D2C3B4A50001"
+  },
+  "pushName": "",
+  "status": "PENDING",
+  "message": {
+    "conversation": "¿Qué animal querés registrar?\n1. Perro\n2. Gato\n3. Otro"
+  },
+  "contextInfo": null,
+  "messageType": "conversation",
+  "messageTimestamp": 1791900300,
+  "instanceId": "00000000-0000-4000-8000-0000000000e1",
+  "source": "unknown"
+}

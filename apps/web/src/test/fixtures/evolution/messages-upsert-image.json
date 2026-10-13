@@ -1,0 +1,40 @@
+{
+  "event": "messages.upsert",
+  "instance": "inspectoria",
+  "data": {
+    "key": {
+      "remoteJid": "5492944000001@s.whatsapp.net",
+      "fromMe": false,
+      "id": "3EB0A1B2C3D4E5F60002"
+    },
+    "pushName": "Vecina Prueba",
+    "status": "DELIVERY_ACK",
+    "message": {
+      "imageMessage": {
+        "url": "https://mmg.whatsapp.net/o1/v/t62.7118-24/f1/m231/fixture.enc",
+        "mimetype": "image/jpeg",
+        "caption": "",
+        "fileSha256": { "0": 11, "1": 22, "2": 33, "3": 44 },
+        "fileLength": "48213",
+        "height": 1280,
+        "width": 960,
+        "mediaKey": { "0": 1, "1": 2, "2": 3, "3": 4 },
+        "fileEncSha256": { "0": 55, "1": 66, "2": 77, "3": 88 },
+        "directPath": "/o1/v/t62.7118-24/f1/m231/fixture.enc",
+        "mediaKeyTimestamp": "1791900000",
+        "jpegThumbnail": { "0": 255, "1": 216, "2": 255 }
+      },
+      "base64": "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
+    },
+    "contextInfo": null,
+    "messageType": "imageMessage",
+    "messageTimestamp": 1791900060,
+    "instanceId": "00000000-0000-4000-8000-0000000000e1",
+    "source": "android"
+  },
+  "destination": "http://localhost:3000/api/webhooks/evolution",
+  "date_time": "2026-10-13T09:51:00.000Z",
+  "sender": "5492944000999@s.whatsapp.net",
+  "server_url": "http://localhost:8080",
+  "apikey": "<instance-token-redacted>"
+}

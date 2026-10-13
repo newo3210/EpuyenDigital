@@ -100,8 +100,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 6. Channel: Evolution spike and webhook fixes (TDD)
 
-- [ ] 6.1 Spike (timebox 2 h) against local `evoapicloud/evolution-api:v2.3.7` (no pairing needed for shape checks; pairing-dependent checks deferred to 13.2): confirm `/chat/getBase64FromMediaMessage`, `/message/sendText`, `/message/sendMedia`, `/instance/connectionState`, `/webhook/set` (headers, `base64: false`) from docs + responses; sanitized fixtures under `worker/src/test/fixtures/evolution/` and `apps/web/src/test/fixtures/evolution/`
-  - Evidence: `reports/2026-10-13-step-6-evolution-spike.md` with docs links, sanitized responses, D8 fallback decisions
+- [x] 6.1 Spike (timebox 2 h) against local `evoapicloud/evolution-api:v2.3.7` (no pairing needed for shape checks; pairing-dependent checks deferred to 13.2): confirm `/chat/getBase64FromMediaMessage`, `/message/sendText`, `/message/sendMedia`, `/instance/connectionState`, `/webhook/set` (headers, `base64: false`) from docs + responses; sanitized fixtures under `worker/src/test/fixtures/evolution/` and `apps/web/src/test/fixtures/evolution/`
+  - Evidence: `reports/2026-10-13-step-6-evolution-spike.md` with docs links, sanitized responses, D8 fallback decisions — header auth confirmed (no `?s=` fallback), getBase64 `{key,message}` confirmed, 18 fixtures; findings: `apikey` instance token in webhook body (stripped in 6.5), Windows host reachable only via WSL gateway (12.8), compose provider missing (12.8)
 - [ ] 6.2 Failing tests `features/whatsapp-inbound/verify-secret.test.ts` (hash compare, previous within/after grace, consume on first new use, missing hash → 503)
   - Evidence: failing output
 - [ ] 6.3 Implement `verify-secret.ts` + `repositories/lines.ts`
