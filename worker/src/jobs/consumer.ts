@@ -1,4 +1,4 @@
-import { redactText } from "@epuyen/shared";
+import { redactText, type JobPayload } from "@epuyen/shared";
 import { PermanentJobError } from "./errors.js";
 import { dispatchFinalFailure, dispatchJob } from "./registry.js";
 import type { JobContext, JobMeta } from "./types.js";
@@ -24,15 +24,43 @@ export async function processOneJob(ctx: JobContext): Promise<boolean> {
       await ctx.store.retryJob(job.id, message, retryDelayMs(job.attempts));
     } else {
       await ctx.store.failJobFinal(job.id, message);
+      await logFinalFailure(job.payload, ctx, message, meta);
       await runFinalFailureHook(job.payload, ctx, message, meta);
     }
   }
   return true;
 }
 
+// jobOrgId - org of the job from its payload; send_outbound resolves it through the line
+async function jobOrgId(payload: JobPayload, ctx: JobContext): Promise<string | null> {
+  if ("orgId" in payload) return payload.orgId;
+  const line = await ctx.store.getLineInstance(payload.lineId);
+  return line?.orgId ?? null;
+}
+
+// logFinalFailure - redacted error_logs row for the support screen; a logging failure never breaks the loop
+async function logFinalFailure(
+  payload: JobPayload,
+  ctx: JobContext,
+  message: string,
+  meta: JobMeta,
+): Promise<void> {
+  try {
+    await ctx.store.logWorkerError({
+      orgId: await jobOrgId(payload, ctx),
+      jobId: meta.jobId,
+      jobType: payload.type,
+      message,
+    });
+  } catch (logError) {
+    const code = redactText(logError instanceof Error ? logError.message : String(logError));
+    console.error(JSON.stringify({ msg: "error_log_write_failed", jobId: meta.jobId, code }));
+  }
+}
+
 // runFinalFailureHook - recovery side effects must not break the loop; failures are logged by code only
 async function runFinalFailureHook(
-  payload: Parameters<typeof dispatchFinalFailure>[0],
+  payload: JobPayload,
   ctx: JobContext,
   errorCode: string,
   meta: JobMeta,

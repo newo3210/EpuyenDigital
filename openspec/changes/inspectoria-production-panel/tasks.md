@@ -137,10 +137,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output — `Tests 6 failed (6)` in `worker/src/jobs/send-outbound.test.ts`; report §7.10
 - [x] 7.11 Implement D10 (remove env send defaults from `JobContext`, `fail_job_final`)
   - Evidence: tests green; `rg -n "SEND_MODE|ALLOWLIST_PHONES" worker packages apps` only in docs — `Tests 702 passed (702)`; rg outside `*.test.ts` → no matches (remaining hits are negative regression tests only); report §7.11
-- [ ] 7.12 Failing health tests: heartbeat interval; connection poll writes state; Evolution down → `unknown`, loop survives; final job failure writes redacted `error_logs` (`source = 'worker'`, phone absent)
-  - Evidence: failing output
-- [ ] 7.13 Implement `worker/src/features/health/**`, `infrastructure/heartbeat.ts`, `infrastructure/error-log.ts`
-  - Evidence: tests green
+- [x] 7.12 Failing health tests: heartbeat interval; connection poll writes state; Evolution down → `unknown`, loop survives; final job failure writes redacted `error_logs` (`source = 'worker'`, phone absent)
+  - Evidence: failing output — `Tests 8 failed | 1 passed (9)`; report §7.12
+- [x] 7.13 Implement `worker/src/features/health/**`, `infrastructure/heartbeat.ts`, `infrastructure/error-log.ts`
+  - Evidence: tests green — `Test Files 69 passed (69) / Tests 711 passed (711)`, typecheck 0, lint 0; report §7.13
 - [ ] 7.14 Commit series `fix(worker): …` / `refactor(worker): remove vision traits` (one commit per fix)
   - Evidence: commit SHAs in report
 

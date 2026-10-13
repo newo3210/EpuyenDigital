@@ -6,6 +6,11 @@ import {
   type RegistrationStep,
   type SessionPayload,
 } from "@epuyen/shared";
+import {
+  buildWorkerErrorLogRow,
+  type WorkerErrorLogEntry,
+  type WorkerErrorLogRow,
+} from "../infrastructure/error-log.js";
 import type {
   CitizenRow,
   CompleteAnimalResult,
@@ -62,6 +67,7 @@ export class MemoryWorkerStore implements WorkerStore {
     errorCode: string | null;
   }> = [];
   finalFailedJobIds: string[] = [];
+  errorLogs: WorkerErrorLogRow[] = [];
   storage = new Map<string, { bytes: Uint8Array; mime: string }>();
   counters = new Map<string, number>();
   settings: OrgSettingsRow = {
@@ -112,6 +118,10 @@ export class MemoryWorkerStore implements WorkerStore {
     job.error = error.slice(0, 500);
     job.status = "failed";
     this.finalFailedJobIds.push(id);
+  }
+
+  async logWorkerError(entry: WorkerErrorLogEntry) {
+    this.errorLogs.push(buildWorkerErrorLogRow(entry));
   }
 
   async getMessage(id: string) {

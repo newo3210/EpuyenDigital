@@ -154,3 +154,31 @@ Passing already (kept as regressions): menus by number/label, invalid option, we
  rg -n "SEND_MODE|ALLOWLIST_PHONES" worker packages apps --glob "!**/node_modules/**" --glob "!**/*.test.ts"   → no matches (exit 1)
 ```
 Remaining matches are only negative regression tests (`env.test.ts` rejects the keys, `send-outbound.test.ts` proves they are ignored); no production code references them.
+
+## 7.12 Failing — worker health
+
+Test support: `HealthStore` port in `infrastructure/store.ts`, `worker/src/test/memory-health-store.ts`; stubs `features/health/health-loops.ts` (no-op) and `infrastructure/error-log.ts` (throws) so failures are per assertion.
+- `features/health/health-loops.test.ts` (fake timers): heartbeat at start + every 30 s with worker id / version per org; a failed heartbeat write does not stop the loop; `stop()` clears timers; connection poll stores the Evolution state per line at start + every 60 s; Evolution down (`EVOLUTION_NETWORK`) → `unknown`, heartbeat keeps beating.
+- `infrastructure/error-log.test.ts`: row `source = 'worker'`, `level = 'error'`, `origin = 'server'`, `trace_id = job id`, `details.jobType`, phone and email redacted; null org kept.
+- `jobs/final-failure-log.test.ts`: last attempt with an error containing a phone → one `error_logs` row (redacted, `trace_id = job id`); no row while retries remain (passes already — guard).
+
+```
+ ❯ src/infrastructure/error-log.test.ts (2 tests | 2 failed)      Error: NOT_IMPLEMENTED
+ ❯ src/features/health/health-loops.test.ts (5 tests | 5 failed) expected [] to have a length of 1 …
+ ❯ src/jobs/final-failure-log.test.ts (2 tests | 1 failed)       Target cannot be null or undefined
+ Tests  8 failed | 1 passed (9)
+```
+
+## 7.13 Implement worker health
+
+- `features/health/health-loops.ts`: `recordHeartbeats` (one row per org that owns a line), `pollConnectionStates` (Evolution state per line, any error → `unknown`), `startHealthLoops` (immediate tick + `setInterval` for `WORKER_HEARTBEAT_MS` / `EVOLUTION_STATE_POLL_MS`; failed ticks logged as `{msg, code}` redacted, never thrown; `stop()`).
+- `infrastructure/heartbeat.ts`: `createSupabaseHealthStore` → `whatsapp_lines` list + RPCs `record_worker_heartbeat` / `record_line_connection_state` (service role).
+- `infrastructure/error-log.ts`: `buildWorkerErrorLogRow` (redactText, ≤ 2 000 chars, `source worker`, `level error`, `origin server`, `trace_id = job id`, `details.jobType`); `WorkerStore.logWorkerError` (Supabase insert / memory push).
+- Consumer: after `failJobFinal` writes the error log (org from payload, or through the line for `send_outbound` — `claim_next_job` does not return `org_id`, no SQL change needed), then runs the final-failure hook; a log write failure is logged by code only.
+- `index.ts`: starts the health loops, version from `worker/package.json`, logs `worker_started` with the effective send mode per org read from `org_settings` (production-deployment spec scenario), stops the loops on shutdown.
+- Local DB check (rolled back, `set local role service_role`): `error_logs` insert with the row shape, `record_worker_heartbeat`, `record_line_connection_state` → OK.
+
+```
+ Test Files  69 passed (69)   Tests  711 passed (711)
+ typecheck 0; lint 0
+```

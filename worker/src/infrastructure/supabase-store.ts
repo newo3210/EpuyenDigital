@@ -6,6 +6,7 @@ import {
   type RegistrationStep,
   type SessionPayload,
 } from "@epuyen/shared";
+import { buildWorkerErrorLogRow, type WorkerErrorLogEntry } from "./error-log.js";
 import { mediaRefFromRaw } from "./evolution/schemas.js";
 import type {
   CitizenRow,
@@ -101,6 +102,11 @@ class SupabaseWorkerStore implements WorkerStore {
       p_error: error,
     });
     if (rpcError) throw rpcError;
+  }
+
+  async logWorkerError(entry: WorkerErrorLogEntry) {
+    const { error } = await this.client.from("error_logs").insert(buildWorkerErrorLogRow(entry));
+    if (error) throw error;
   }
 
   async getMessage(id: string): Promise<MessageRow | null> {

@@ -1,5 +1,6 @@
 import type { JobPayload, RegistrationStep, SessionPayload } from "@epuyen/shared";
-import type { EvolutionMediaRef } from "./evolution/schemas.js";
+import type { WorkerErrorLogEntry } from "./error-log.js";
+import type { EvolutionMediaRef, LineConnectionState } from "./evolution/schemas.js";
 
 // Worker store - persistence ports for registration jobs
 
@@ -60,6 +61,20 @@ export type OutboundRow = {
   errorCode?: string | null;
 };
 
+// Health line - what the connection poll needs per WhatsApp line.
+export type HealthLine = {
+  id: string;
+  orgId: string;
+  instance: string;
+};
+
+// Health store - heartbeat and connection-state writes (SQL service-role functions).
+export type HealthStore = {
+  listLines(): Promise<HealthLine[]>;
+  recordHeartbeat(params: { orgId: string; workerId: string; version: string }): Promise<void>;
+  recordLineConnectionState(lineId: string, state: LineConnectionState): Promise<void>;
+};
+
 export type CompleteAnimalResult = {
   animalId: string;
   municipalId: string;
@@ -72,6 +87,8 @@ export type WorkerStore = {
   retryJob(id: string, error: string, delayMs: number): Promise<void>;
   /** Terminal failure through SQL `fail_job_final` (status `failed`, error truncated). */
   failJobFinal(id: string, error: string): Promise<void>;
+  /** Redacted `error_logs` row (`source = 'worker'`, trace id = job id). */
+  logWorkerError(entry: WorkerErrorLogEntry): Promise<void>;
   getMessage(id: string): Promise<MessageRow | null>;
   getOrgSettings(orgId: string): Promise<OrgSettingsRow>;
   findCitizenByPhone(orgId: string, phone: string): Promise<CitizenRow | null>;
