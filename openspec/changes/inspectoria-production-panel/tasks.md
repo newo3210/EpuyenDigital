@@ -25,20 +25,20 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 1. Integration: merge the Inspectoría branch (no behavior change)
 
-- [ ] 1.1 `git merge --no-ff --no-commit origin/cursor/inspectoria-pet-registry-ux-v2-4cd2`; list conflicted and added paths
-  - Evidence: `git diff --name-only --diff-filter=U` and `--diff-filter=A` in `reports/2026-10-13-step-1-merge.md`
-- [ ] 1.2 Resolve every conflict following design D1 (root/package files, Vitest projects, `tsconfig.base.json`, shared package exports, `index.ts` union, contracts test rename, env move, redact removal, web app files, `supabase/config.toml`, `infra/evolution/*` keep ours, `.env.example`, `.gitignore` incl. `worker/.env.local`, `.env.production.local`, `.vercel/`, root docs keep ours for now)
-  - Evidence: `rg -n '^(<<<<<<<|>>>>>>>)'` empty; one line per path in the step-1 report
-- [ ] 1.3 OpenSpec housekeeping: delete theirs' active `openspec/changes/foundation-workspace-auth/`; move `openspec/changes/inspectoria-pet-registry-ux-v2/` to `openspec/changes/archive/2026-10-13-inspectoria-pet-registry-ux-v2-absorbed/` (`status: absorbed`, `absorbed_by: inspectoria-production-panel`); `openspec/specs/` holds 8 capabilities, README lists them
-  - Evidence: `Get-ChildItem openspec/changes, openspec/changes/archive, openspec/specs -Name`
-- [ ] 1.4 `.planning` reconciliation: foundation `STATE.md` kept; Phase 2.1 + INSP-PET-01..08 rows added to `ROADMAP.md` / `REQUIREMENTS.md`; STATE gets "inspectoria-production-panel in progress"
+- [x] 1.1 `git merge --no-ff --no-commit origin/cursor/inspectoria-pet-registry-ux-v2-4cd2`; list conflicted and added paths
+  - Evidence: `git diff --name-only --diff-filter=U` and `--diff-filter=A` in `reports/2026-10-13-step-1-merge.md` — 23 conflicted paths listed
+- [x] 1.2 Resolve every conflict following design D1 (root/package files, Vitest projects, `tsconfig.base.json`, shared package exports, `index.ts` union, contracts test rename, env move, redact removal, web app files, `supabase/config.toml`, `infra/evolution/*` keep ours, `.env.example`, `.gitignore` incl. `worker/.env.local`, `.env.production.local`, `.vercel/`, root docs keep ours for now)
+  - Evidence: `rg -n '^(<<<<<<<|>>>>>>>)'` empty; one line per path in the step-1 report (vision contract export kept until 7.3; ops scripts added by their own tasks)
+- [x] 1.3 OpenSpec housekeeping: delete theirs' active `openspec/changes/foundation-workspace-auth/`; move `openspec/changes/inspectoria-pet-registry-ux-v2/` to `openspec/changes/archive/2026-10-13-inspectoria-pet-registry-ux-v2-absorbed/` (`status: absorbed`, `absorbed_by: inspectoria-production-panel`); `openspec/specs/` holds 8 capabilities, README lists them
+  - Evidence: `Get-ChildItem openspec/changes, openspec/changes/archive, openspec/specs -Name` — in step-1 report
+- [x] 1.4 `.planning` reconciliation: foundation `STATE.md` kept; Phase 2.1 + INSP-PET-01..08 rows added to `ROADMAP.md` / `REQUIREMENTS.md`; STATE gets "inspectoria-production-panel in progress"
   - Evidence: `git diff --cached -- .planning` reviewed in the report
-- [ ] 1.5 Re-layer (moves only, no logic change): webhook normalize + ingest → `apps/web/src/features/whatsapp-inbound/`, Supabase store → `apps/web/src/infrastructure/repositories/inbound.ts`, memory fakes → `apps/web/src/test/` and `worker/src/test/`; worker uses `redact` from `@epuyen/shared`; worker env → `worker/src/infrastructure/env.ts`
-  - Evidence: `rg -n "memory-store|MemoryInboundStore|MemoryEvolutionClient" apps worker -g '!**/test/**' -g '!*.test.ts'` returns nothing
-- [ ] 1.6 ESLint `no-restricted-imports` forbidding `**/test/**` from non-test files in `apps/web` and `worker`
+- [x] 1.5 Re-layer (moves only, no logic change): webhook normalize + ingest → `apps/web/src/features/whatsapp-inbound/`, Supabase store → `apps/web/src/infrastructure/repositories/inbound.ts`, memory fakes → `apps/web/src/test/` and `worker/src/test/`; worker uses `redact` from `@epuyen/shared`; worker env → `worker/src/infrastructure/env.ts`
+  - Evidence: `rg -n "memory-store|MemoryInboundStore|MemoryEvolutionClient" apps worker -g '!**/test/**' -g '!*.test.ts'` returns nothing (memory runtime fallbacks removed as a consequence, see report)
+- [x] 1.6 ESLint `no-restricted-imports` forbidding `**/test/**` from non-test files in `apps/web` and `worker`
   - Evidence: a deliberate violation fails `npm run lint` (output in report), then reverted
-- [ ] 1.7 `npm install` regenerates `package-lock.json`; commit `chore(merge): integrate inspectoria pet-registry into foundation workspace`
-  - Evidence: merge commit SHA
+- [x] 1.7 `npm install` regenerates `package-lock.json`; commit `chore(merge): integrate inspectoria pet-registry into foundation workspace`
+  - Evidence: merge commit SHA — see step-2 report (commit created right after this edit)
 
 ## 2. Green baseline after merge
 

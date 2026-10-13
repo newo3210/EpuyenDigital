@@ -3,3 +3,12 @@ export * from './contracts';
 export * from './redact';
 export * from './initials';
 export * from './trace';
+
+// Inspectoría registration domain - phones, municipal ids, menus, state machine, i18n.
+export * from './registration/phone';
+export * from './registration/municipal-id';
+export * from './registration/document';
+export * from './registration/steps';
+export * from './registration/menus';
+export * from './registration/state-machine';
+export * from './i18n/es-AR/registration';

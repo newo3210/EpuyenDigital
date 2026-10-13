@@ -3,9 +3,11 @@
 Municipal WhatsApp messaging panel for the Municipalidad de Epuyén. npm-workspaces monorepo: Next.js 15 web panel + shared TypeScript package + Supabase (Postgres, Auth, Storage).
 
 ```text
-apps/web/          Next.js 15 App Router panel (presentation, features, infrastructure, contracts)
-packages/shared/   Framework-free domain logic and Zod contracts
+apps/web/          Next.js 15 App Router panel (presentation, features, infrastructure, contracts) + Evolution webhook
+worker/            Job consumer for the Inspectoría pet-registry bot (inbound, media, outbound)
+packages/shared/   Framework-free domain logic and Zod contracts (incl. registration state machine, es-AR bot copy)
 supabase/          config.toml, migrations, SQL tests (pgTAP), seed
+infra/evolution/   Local Evolution API stack (Podman compose)
 scripts/           Tooling helpers (Supabase CLI wrapper)
 openspec/          Spec-driven changes (proposal, specs, design, tasks)
 ```
@@ -99,6 +101,13 @@ Do not set `[auth.email] enable_signup = false` in `supabase/config.toml`: it di
 - Before a change is closed, run `npm run typecheck`, `npm run lint`, `npm run test` and `npm run test:db`; all must exit 0.
 - Verification evidence (curl, E2E screenshots) lives in `openspec/changes/<change>/reports/`.
 - After editing modules imported by `instrumentation.ts`, restart `npm run dev`; Turbopack HMR may keep the old version.
+
+## Inspectoría pet-registry bot (integration in progress)
+
+The WhatsApp pet-registration bot for the Inspectoría line (`+5492944216586`) is being integrated by the
+OpenSpec change `inspectoria-production-panel`: Evolution webhook in `apps/web`, job consumer in `worker/`,
+registration domain in `packages/shared`, Evolution API on Podman in `infra/evolution/`. Local setup,
+worker scripts and the production runbook are documented when that change lands.
 
 ## Documentation
 

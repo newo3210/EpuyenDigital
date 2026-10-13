@@ -1,0 +1,18 @@
+change: inspectoria-pet-registry-ux-v2
+status: absorbed
+absorbed_by: inspectoria-production-panel
+absorbed_on: 2026-10-13
+# Delta specs are NOT synced on their own: inspectoria-production-panel carries them (amended)
+# and syncs them once at its archive. Pending task 5.3 (adversarial review) is covered by that
+# change's independent review (tasks 17.3).
+created: 2026-10-12
+roadmap_phase: "2.1-inserted"
+requirements: [INSP-PET-02, INSP-PET-03, INSP-PET-04, INSP-PET-05, INSP-PET-06]
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  enriched_us: ../../../../tmp/inspectoria-pet-registry-ux-v2-enriched-us.md
+  specs: specs/

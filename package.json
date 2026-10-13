@@ -8,7 +8,8 @@
   },
   "workspaces": [
     "apps/web",
-    "packages/shared"
+    "packages/shared",
+    "worker"
   ],
   "scripts": {
     "dev": "npm run dev -w @epuyen/web",

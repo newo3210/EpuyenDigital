@@ -12,6 +12,7 @@ See: .planning/PROJECT.md (updated 2026-09-30)
 Phase: 1 of 7 (Fundación)
 Plan: 1 of 2 changes done (`foundation-workspace-auth`, archived 2026-10-05); next `areas-operators-admin`
 Status: `foundation-workspace-auth` archived after human OK — acceptance matrix PASS 65/65, specs merged into `openspec/specs/` (5 capabilities, 24 requirements); merge to `main` via pull request
+In progress: `inspectoria-production-panel` (2026-10-13) — merges the Phase 2.1 Inspectoría pet-registry bot into the foundation, adds areas, username login, area panel pages and the production bootstrap (branch `feature/inspectoria-production-panel`)
 Last activity: 2026-10-05 — sixth (targeted) re-review FAIL (V-1..V-3 latent header/cookie secret leaks, V-4 D16 regression); step 21 fixes done (tasks 21.1–21.4, design D17): 469 unit / 136 pgTAP, contract corpus 0 leaks
 
 Progress: [█░░░░░░░░░] ~7% (Phase 1: 1 of 2 changes)

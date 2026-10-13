@@ -14,6 +14,11 @@ coverage/
 .env.*
 !.env.example
 !**/.env.example
+worker/.env.local
+.env.production.local
+
+# Vercel CLI link
+.vercel/
 
 # Supabase local
 supabase/.branches/
