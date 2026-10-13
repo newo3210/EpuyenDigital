@@ -1,7 +1,7 @@
 import { jobPayloadSchema } from "@epuyen/shared";
 import type { JobContext } from "./types.js";
 
-// download_media - Evolution fetch → private storage → link photo when animal known
+// download_media - Evolution decrypt (key + content) → private storage → link photo when animal known
 
 export async function handleDownloadMedia(
   rawPayload: unknown,
@@ -14,13 +14,15 @@ export async function handleDownloadMedia(
 
   const message = await ctx.store.getMessage(payload.messageId);
   if (!message) throw new Error("MESSAGE_NOT_FOUND");
+  if (!message.mediaRef) throw new Error("MEDIA_REF_MISSING");
 
-  const mime = message.mediaMime ?? "";
-  if (!mime.startsWith("image/") && payload.mediaUrl) {
-    // Non-image: leave without linking; conversation layer re-prompts
-  }
+  const line = await ctx.store.getLineInstance(message.lineId);
+  if (!line) throw new Error("LINE_NOT_FOUND");
 
-  const downloaded = await ctx.evolution.downloadMedia(payload.mediaUrl);
+  const downloaded = await ctx.evolution.downloadMedia({
+    instance: line.instance,
+    media: message.mediaRef,
+  });
   if (!downloaded.mime.startsWith("image/")) {
     throw new Error("UNSUPPORTED_MEDIA");
   }

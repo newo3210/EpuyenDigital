@@ -121,10 +121,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: tests green; run without file exits 1 naming variables (output in report) — 12/12; boot prints the 4 names, exit 1
 - [x] 7.3 Remove the vision feature (D17): delete `analyze-traits.ts`, vision client + tests, `vision-traits.ts`, job type, enqueue after completion, i18n traits copy; adapt flow tests
   - Evidence: `rg -n "analyze_traits|vision|traits" worker packages apps -g '!**/archive/**'` returns nothing; tests green — rg (also excluding `.next`/`node_modules`/tsbuildinfo) exit 1 with no matches; vitest 58 files / 616 passed; typecheck + lint 0; see `reports/2026-10-13-step-7-worker.md` §7.3
-- [ ] 7.4 Failing Evolution client tests (fixtures from 6.1): `downloadMedia` uses `getBase64FromMediaMessage` with key + content, never the CDN URL; `sendText` never calls `sendButtons`; Zod response parsing; connection state mapping incl. network error → `unknown`
-  - Evidence: failing output
-- [ ] 7.5 Implement client + `evolution/schemas.ts`; drop `buttons` from `send_outbound`; numbered-text menus
-  - Evidence: tests green; `rg -n "sendButtons" worker packages` empty
+- [x] 7.4 Failing Evolution client tests (fixtures from 6.1): `downloadMedia` uses `getBase64FromMediaMessage` with key + content, never the CDN URL; `sendText` never calls `sendButtons`; Zod response parsing; connection state mapping incl. network error → `unknown`
+  - Evidence: failing output — `Tests 24 failed (24)` in `reports/2026-10-13-step-7-worker.md` §7.4
+- [x] 7.5 Implement client + `evolution/schemas.ts`; drop `buttons` from `send_outbound`; numbered-text menus
+  - Evidence: tests green; `rg -n "sendButtons" worker packages` empty — 61 files / 651 passed; typecheck + lint 0; rg exit 1; see report §7.5
 - [ ] 7.6 Failing `download-media` tests (MIME sniffed from bytes, > 10 MB rejected, path `{org}/{area}/{message}.{ext}`, linked in `animal_photos`, final failure → re-prompt + pending cleared)
   - Evidence: failing output
 - [ ] 7.7 Implement `download-media.ts` (sniff helper moved to `packages/shared` if pure)

@@ -1,4 +1,5 @@
 import type { JobPayload, RegistrationStep, SessionPayload } from "@epuyen/shared";
+import type { EvolutionMediaRef } from "./evolution/schemas.js";
 
 // Worker store - persistence ports for registration jobs
 
@@ -11,6 +12,8 @@ export type MessageRow = {
   body: string | null;
   mediaUrl: string | null;
   mediaMime: string | null;
+  /** Key + message content from `messages.raw`, used to download media through Evolution. */
+  mediaRef: EvolutionMediaRef | null;
   latitude: number | null;
   longitude: number | null;
   storagePath: string | null;

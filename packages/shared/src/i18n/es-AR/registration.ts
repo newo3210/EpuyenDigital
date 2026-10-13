@@ -1,6 +1,7 @@
 import {
   LOCATION_HELP_MENU_LINES,
   RABIES_MENU_LINES,
+  RETURNING_MENU_LINES,
   SEX_MENU_LINES,
   SIZE_MENU_LINES,
   SPECIES_MENU_LINES,
@@ -27,8 +28,7 @@ export const registrationMessages = {
     "Compartí tu ubicación actual con WhatsApp (clip → Ubicación → Ubicación actual).\nSi no podés ahora, escribí *No puedo ahora*.",
   "citizen.ask_location_again":
     "Necesitamos la ubicación de WhatsApp (pin de mapa) o escribí *No puedo ahora* para continuar sin GPS.",
-  "returning.greeting":
-    "Hola {name}. ¿Qué querés hacer?\n1 Registrar otra mascota\n2 Confirmar mis datos",
+  "returning.greeting": `Hola {name}. ¿Qué querés hacer?\n${RETURNING_MENU_LINES.join("\n")}`,
   "returning.confirm_citizen":
     "Escribí *OK* para confirmar tus datos actuales y continuar con el registro de la mascota. (En este MVP no se aceptan correcciones por texto; si necesitás cambiar datos, contactá a Inspectoría.)",
   "animal.photos_saving":

@@ -314,7 +314,6 @@ async function enqueueEffect(
     lineId: payload.lineId,
     phone,
     text: rendered.text,
-    buttons: rendered.buttons,
   });
 }
 

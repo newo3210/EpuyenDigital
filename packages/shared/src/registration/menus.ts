@@ -1,4 +1,4 @@
-// Menu parsers - button replies and numbered fallbacks for catalog fields
+// Menu parsers - numbered options or their labels for catalog fields
 
 export type Species = "dog" | "cat" | "other";
 export type Sex = "male" | "female";
@@ -6,12 +6,15 @@ export type Size = "small" | "medium" | "large";
 export type TriState = "yes" | "no" | "unknown";
 export type RabiesStatus = "up_to_date" | "pending" | "unknown";
 
+// normalizeChoice - accent/case-insensitive; "1." → "1" and an echoed "1. Perro" line → "perro".
 function normalizeChoice(raw: string): string {
   return raw
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/^\d+[.)]\s+(?=\S)/u, "")
+    .replace(/^(\d+)[.)]$/u, "$1");
 }
 
 // parseSpecies - Perro/Gato/Otro or 1/2/3
@@ -157,12 +160,17 @@ export function parseConfirmCitizenOk(raw: string): boolean {
   );
 }
 
-export const SPECIES_MENU_LINES = ["1 Perro", "2 Gato", "3 Otro"] as const;
-export const SEX_MENU_LINES = ["1 Macho", "2 Hembra"] as const;
-export const SIZE_MENU_LINES = ["1 Pequeño", "2 Mediano", "3 Grande"] as const;
-export const STERILIZED_MENU_LINES = ["1 Sí", "2 No", "3 No sé"] as const;
-export const RABIES_MENU_LINES = ["1 Al día", "2 Pendiente", "3 No sé"] as const;
+// Menu lines - numbered text options (`N. Label`); WhatsApp buttons are not used.
+export const SPECIES_MENU_LINES = ["1. Perro", "2. Gato", "3. Otro"] as const;
+export const SEX_MENU_LINES = ["1. Macho", "2. Hembra"] as const;
+export const SIZE_MENU_LINES = ["1. Pequeño", "2. Mediano", "3. Grande"] as const;
+export const STERILIZED_MENU_LINES = ["1. Sí", "2. No", "3. No sé"] as const;
+export const RABIES_MENU_LINES = ["1. Al día", "2. Pendiente", "3. No sé"] as const;
 export const LOCATION_HELP_MENU_LINES = [
-  "1 Sí",
-  "2 No, ya sé cómo hacerlo",
+  "1. Sí",
+  "2. No, ya sé cómo hacerlo",
+] as const;
+export const RETURNING_MENU_LINES = [
+  "1. Registrar otra mascota",
+  "2. Confirmar mis datos",
 ] as const;

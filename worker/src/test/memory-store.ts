@@ -365,9 +365,18 @@ export class MemoryWorkerStore implements WorkerStore {
     return session?.payload.completedAnimalId ?? null;
   }
 
-  // helpers for tests
-  seedMessage(row: MessageRow) {
-    this.messages.set(row.id, row);
+  // Test seeding - messages default their media reference to an image node pointing at mediaUrl.
+  seedMessage(row: Omit<MessageRow, "mediaRef"> & { mediaRef?: MessageRow["mediaRef"] }) {
+    const mediaRef =
+      row.mediaRef !== undefined
+        ? row.mediaRef
+        : row.mediaUrl
+          ? {
+              key: { id: `wa-${row.id}`, remoteJid: `${row.phoneNormalized}@s.whatsapp.net`, fromMe: false },
+              message: { imageMessage: { url: row.mediaUrl, mimetype: row.mediaMime ?? "image/jpeg" } },
+            }
+          : null;
+    this.messages.set(row.id, { ...row, mediaRef });
   }
 
   seedSession(partial: {

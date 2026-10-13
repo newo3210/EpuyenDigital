@@ -2,7 +2,7 @@ import { jobPayloadSchema } from "@epuyen/shared";
 import { decideSend } from "../infrastructure/send-mode.js";
 import type { JobContext } from "./types.js";
 
-// send_outbound - send-mode guard then Evolution text/buttons/image
+// send_outbound - send-mode guard then Evolution text/image
 
 export async function handleSendOutbound(
   rawPayload: unknown,
@@ -55,7 +55,6 @@ export async function handleSendOutbound(
       instance: line.instance,
       phone: payload.phone,
       text: payload.text,
-      buttons: payload.buttons,
     });
     externalId = sent.externalId;
   }

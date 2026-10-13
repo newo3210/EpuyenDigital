@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  LOCATION_HELP_MENU_LINES,
   parseHealthCardSkip,
   parseLocationHelpChoice,
   parseLocationSkip,
   parsePhotoFinish,
   parseRabiesStatus,
+  parseReturningMenu,
   parseSex,
   parseSize,
   parseSpecies,
   parseSterilized,
   RABIES_MENU_LINES,
+  RETURNING_MENU_LINES,
+  SEX_MENU_LINES,
+  SIZE_MENU_LINES,
   SPECIES_MENU_LINES,
+  STERILIZED_MENU_LINES,
 } from "./menus";
 
 describe("menu parsers", () => {
@@ -23,6 +29,35 @@ describe("menu parsers", () => {
 
   it("does not offer horse in species menu", () => {
     expect(SPECIES_MENU_LINES.join(" ")).not.toMatch(/caballo/i);
+  });
+
+  it("renders every menu as numbered text lines `N. Label`", () => {
+    expect(SPECIES_MENU_LINES).toEqual(["1. Perro", "2. Gato", "3. Otro"]);
+    const allLines = [
+      ...SPECIES_MENU_LINES,
+      ...SEX_MENU_LINES,
+      ...SIZE_MENU_LINES,
+      ...STERILIZED_MENU_LINES,
+      ...RABIES_MENU_LINES,
+      ...LOCATION_HELP_MENU_LINES,
+      ...RETURNING_MENU_LINES,
+    ];
+    for (const line of allLines) {
+      expect(line).toMatch(/^\d\. \S/);
+    }
+  });
+
+  it("accepts a number with a trailing dot or an echoed menu line", () => {
+    expect(parseSpecies("2.")).toBe("cat");
+    expect(parseSpecies("1. Perro")).toBe("dog");
+    expect(parseSize("1. Pequeño")).toBe("small");
+    expect(parseSterilized("3. No sé")).toBe("unknown");
+    expect(parseLocationHelpChoice("2. No, ya sé cómo hacerlo")).toBe("skip_help");
+  });
+
+  it("parses the returning menu by number and label", () => {
+    expect(parseReturningMenu("1")).toBe("register_animal");
+    expect(parseReturningMenu("Confirmar mis datos")).toBe("confirm_citizen");
   });
 
   it("parses sex size sterilized rabies including unknown", () => {

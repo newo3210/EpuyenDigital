@@ -23,10 +23,6 @@ export const sendOutboundJobSchema = z.object({
   lineId: z.string().uuid(),
   phone: z.string().regex(/^549\d+$/),
   text: z.string().min(1).max(4096),
-  buttons: z
-    .array(z.object({ id: z.string(), label: z.string() }))
-    .max(3)
-    .optional(),
   /** Absolute or worker-relative path to an image file (e.g. location help) */
   mediaPath: z.string().min(1).optional(),
 });

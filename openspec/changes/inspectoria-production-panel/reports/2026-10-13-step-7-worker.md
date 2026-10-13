@@ -33,3 +33,30 @@ rg -n "analyze_traits|vision|traits" worker packages apps -g '!**/archive/**' -g
  Test Files  58 passed (58)   Tests  616 passed (616)
  typecheck 0; lint 0
 ```
+
+## 7.4 Failing — `worker/src/infrastructure/evolution/client.test.ts`
+
+Injectable `fetch` (third constructor argument) + 6.1 fixtures (`worker/src/test/fixtures/evolution/`, loader `worker/src/test/evolution-fixtures.ts`). `errors.ts` (`EvolutionError { code, status }`) created first so the red is per assertion, not "module not found".
+Cases: `sendText` body `{ number, text }` + `apikey` header + `key.id`; legacy `buttons` never reach `sendButtons` nor the body; 400 (not on WhatsApp, validation), 500 (disconnected), 404 → `EVOLUTION_HTTP_<status>` with no phone/body text in the message; success without `key.id` → `EVOLUTION_BAD_RESPONSE`; network → `EVOLUTION_NETWORK`; `sendImage` base64 PNG via `sendMedia`; `downloadMedia({ instance, media: { key, message } })` → `POST /chat/getBase64FromMediaMessage/{i}` `{ message: { key, message }, convertToMp4: false }` (indexed `mediaKey` passed through), bytes decoded, no call outside `EVOLUTION_BASE_URL`; 400/404 redacted; empty `base64` → bad response; `getConnectionState` open/connecting/close/other/missing/garbage/404/network → `connected|connecting|disconnected|unknown`.
+
+```
+ Test Files  1 failed (1)
+      Tests  24 failed (24)
+```
+(current client ignores the injected fetch, fetches the CDN URL argument, throws plain `Error`s and has no `getConnectionState`).
+
+## 7.5 Implementation — green
+
+- `worker/src/infrastructure/evolution/schemas.ts`: message key / media ref schemas, `mediaRefFromRaw(raw)` (reads `raw.data.{key,message}` stored by the webhook), response schemas (`key.id`, `base64` + `mimetype`, `instance.state`), `mapConnectionState`.
+- `worker/src/infrastructure/evolution/errors.ts`: `EvolutionError { code: EVOLUTION_HTTP_<status> | EVOLUTION_NETWORK | EVOLUTION_BAD_RESPONSE, status }`; the message is the code only (response bodies can contain phone numbers).
+- `worker/src/infrastructure/evolution/client.ts`: `sendText` (`{ number, text }` only), `sendImage`, `downloadMedia({ instance, media })` via `getBase64FromMediaMessage`, `getConnectionState` (never throws → `unknown`); injectable `fetch`.
+- Buttons removed: `send_outbound` job schema and `outboundTextSchema` lose `buttons` (legacy keys are stripped by Zod); `renderEffect` returns `{ text, sendMedia? }`; process-inbound / send-outbound no longer pass buttons.
+- Numbered menus: menu lines are `N. Label` (D8), new `RETURNING_MENU_LINES` used by `returning.greeting`; `normalizeChoice` accepts `"2."` and an echoed line such as `"1. Perro"`.
+- Extra failing tests before the change (same red step): `menus.test.ts` (format), `inspectoria-contracts.test.ts` (no `buttons`), `worker/src/features/registration/effects.test.ts` (no `buttons`, numbered text) → `Tests 4 failed | 10 passed (14)`.
+- **Scope note:** the client signature change forces a minimal `download-media.ts` change (media ref from `messages.raw` + line instance instead of `payload.mediaUrl`; `MessageRow.mediaRef`). MIME sniffing, size limit, storage path, contract change (`mediaUrl` → `areaId`) and failure re-prompt remain in 7.6/7.7.
+
+```
+ Test Files  61 passed (61)   Tests  651 passed (651)
+ typecheck 0; lint 0
+ rg -n "sendButtons" worker packages → exit 1 (no matches)
+```

@@ -6,6 +6,7 @@ import {
   type RegistrationStep,
   type SessionPayload,
 } from "@epuyen/shared";
+import { mediaRefFromRaw } from "./evolution/schemas.js";
 import type {
   CitizenRow,
   MessageRow,
@@ -103,6 +104,7 @@ class SupabaseWorkerStore implements WorkerStore {
       body: data.body,
       mediaUrl: data.media_url,
       mediaMime: data.media_mime,
+      mediaRef: mediaRefFromRaw(data.raw),
       latitude: data.latitude == null ? null : Number(data.latitude),
       longitude: data.longitude == null ? null : Number(data.longitude),
       storagePath: data.storage_path,
