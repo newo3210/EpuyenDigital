@@ -19,12 +19,12 @@ insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-8000-0000000000a3', 'a.inactive@test.local', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-8000-0000000000b2', 'b.admin@test.local', 'authenticated', 'authenticated');
 
-insert into public.profiles (id, org_id, full_name, role, is_active, updated_at) values
-  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Admin A', 'admin', true, '2020-01-01'),
-  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator', true, '2020-01-01'),
-  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A2', 'operator', true, '2020-01-01'),
-  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Inactivo A', 'operator', false, '2020-01-01'),
-  ('00000000-0000-4000-8000-0000000000b2', 'bbbbbbbb-0000-4000-8000-000000000001', 'Admin B', 'admin', true, '2020-01-01');
+insert into public.profiles (id, org_id, full_name, role, is_active, updated_at, username) values
+  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Admin A', 'admin', true, '2020-01-01', 'a.admin'),
+  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator', true, '2020-01-01', 'a.op'),
+  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A2', 'operator', true, '2020-01-01', 'a.op2'),
+  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Inactivo A', 'operator', false, '2020-01-01', 'a.inactive'),
+  ('00000000-0000-4000-8000-0000000000b2', 'bbbbbbbb-0000-4000-8000-000000000001', 'Admin B', 'admin', true, '2020-01-01', 'b.admin');
 
 -- ---------------------------------------------------------------------------
 -- Operator self-service

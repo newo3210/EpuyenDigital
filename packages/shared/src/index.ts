@@ -4,6 +4,9 @@ export * from './redact';
 export * from './initials';
 export * from './trace';
 
+// Operator auth - username canonicalization and synthetic auth email.
+export * from './auth/username';
+
 // Inspectoría registration domain - phones, municipal ids, menus, state machine, i18n.
 export * from './registration/phone';
 export * from './registration/municipal-id';

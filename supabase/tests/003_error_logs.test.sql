@@ -18,11 +18,11 @@ insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-8000-0000000000a2', 'a.op@test.local', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-8000-0000000000b5', 'b.support@test.local', 'authenticated', 'authenticated');
 
-insert into public.profiles (id, org_id, full_name, role) values
-  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Admin A', 'admin'),
-  ('00000000-0000-4000-8000-0000000000a5', 'aaaaaaaa-0000-4000-8000-000000000001', 'Soporte A', 'support'),
-  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator'),
-  ('00000000-0000-4000-8000-0000000000b5', 'bbbbbbbb-0000-4000-8000-000000000001', 'Soporte B', 'support');
+insert into public.profiles (id, org_id, full_name, role, username) values
+  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Admin A', 'admin', 'a.admin'),
+  ('00000000-0000-4000-8000-0000000000a5', 'aaaaaaaa-0000-4000-8000-000000000001', 'Soporte A', 'support', 'a.support'),
+  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator', 'a.op'),
+  ('00000000-0000-4000-8000-0000000000b5', 'bbbbbbbb-0000-4000-8000-000000000001', 'Soporte B', 'support', 'b.support');
 
 insert into public.error_logs (id, org_id, source, level, message, trace_id, created_at) values
   ('eeeeeeee-0000-4000-8000-00000000000a', 'aaaaaaaa-0000-4000-8000-000000000001', 'web', 'error', 'A open', 'trace-a-0001', now()),

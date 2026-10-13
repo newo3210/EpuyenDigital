@@ -66,20 +66,20 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 4. Database: usernames, areas, area columns, RLS, storage (SQL tests first)
 
-- [ ] 4.1 Failing `supabase/tests/015_profiles_username.test.sql` (pattern, case-insensitive uniqueness, no client change incl. admin); implement `20261013000050_profiles_username.sql`. In the same task, failing tests `packages/shared/src/auth/username.test.ts` (pattern identical to the SQL check, lowercase, `usernameToAuthEmail`) then implement `packages/shared/src/auth/username.ts` (pure; needed by seeds in 5.6)
-  - Evidence: failing then green output (SQL + Vitest) in `reports/2026-10-13-step-4-rls.md`
-- [ ] 4.2 Failing `011_areas.test.sql` (slug unique per org; cross-org membership rejected; `current_area_ids()` / `is_area_member()` for member, non-member, admin, inactive, other org; admin-only writes); implement `20261013000100_areas.sql`
-  - Evidence: failing then green
-- [ ] 4.3 Failing `012_inspectoria_rls.test.sql` covering every row of design D4 (two orgs, areas Inspectoría + Obras; member/lead/operator/admin/support/inactive personas; select isolation per table; zero client writes; `whatsapp_line_secrets`, `messages.raw`, `jobs.payload` permission errors; area-mismatch insert rejected)
-  - Evidence: failing output
-- [ ] 4.4 Implement `20261013000200_inspectoria_area_columns.sql` (columns, triggers, checks incl. `jobs.job_type` without `analyze_traits`, observability columns, `worker_heartbeats`, `bot_config_events`, indexes, secret hash columns)
-  - Evidence: migration applies on reset
-- [ ] 4.5 Implement `20261013000300_inspectoria_rls.sql` until 012 passes
-  - Evidence: 012 green
-- [ ] 4.6 Failing `013_animal_media_storage.test.sql` (member reads own area path; other area/org/anon denied; private; MIME + size limits); implement `20261013000400_animal_media_storage.sql`
-  - Evidence: 013 green
-- [ ] 4.7 Commit `feat(db): usernames, areas and area-level RLS for inspectoria tables`
-  - Evidence: commit SHA
+- [x] 4.1 Failing `supabase/tests/015_profiles_username.test.sql` (pattern, case-insensitive uniqueness, no client change incl. admin); implement `20261013000050_profiles_username.sql`. In the same task, failing tests `packages/shared/src/auth/username.test.ts` (pattern identical to the SQL check, lowercase, `usernameToAuthEmail`) then implement `packages/shared/src/auth/username.ts` (pure; needed by seeds in 5.6)
+  - Evidence: failing then green output (SQL + Vitest) in `reports/2026-10-13-step-4-rls.md` — 015 ok (14), `username.test.ts` 22 passed; foundation fixtures 001–006 gained `username` (no assertion changes)
+- [x] 4.2 Failing `011_areas.test.sql` (slug unique per org; cross-org membership rejected; `current_area_ids()` / `is_area_member()` for member, non-member, admin, inactive, other org; admin-only writes); implement `20261013000100_areas.sql`
+  - Evidence: failing then green — `relation "public.areas" does not exist` → 011 ok (37), report §4.2
+- [x] 4.3 Failing `012_inspectoria_rls.test.sql` covering every row of design D4 (two orgs, areas Inspectoría + Obras; member/lead/operator/admin/support/inactive personas; select isolation per table; zero client writes; `whatsapp_line_secrets`, `messages.raw`, `jobs.payload` permission errors; area-mismatch insert rejected)
+  - Evidence: failing output — `column "area_id" of relation "whatsapp_lines" does not exist`, report §4.3
+- [x] 4.4 Implement `20261013000200_inspectoria_area_columns.sql` (columns, triggers, checks incl. `jobs.job_type` without `analyze_traits`, observability columns, `worker_heartbeats`, `bot_config_events`, indexes, secret hash columns)
+  - Evidence: migration applies on reset (seed area/line/hash brought forward from 5.6; `animals`/`animal_photos.area_id` nullable until 5.4 sets `not null` — report deviations 1–2)
+- [x] 4.5 Implement `20261013000300_inspectoria_rls.sql` until 012 passes
+  - Evidence: 012 green — 73 assertions ok
+- [x] 4.6 Failing `013_animal_media_storage.test.sql` (member reads own area path; other area/org/anon denied; private; MIME + size limits); implement `20261013000400_animal_media_storage.sql`
+  - Evidence: 013 green — 12 assertions ok; full suite `Files=12, Tests=286, PASS`
+- [x] 4.7 Commit `feat(db): usernames, areas and area-level RLS for inspectoria tables`
+  - Evidence: commit SHA — see `git log` (`feat(db): usernames, areas and area-level RLS for inspectoria tables`)
 
 ## 5. Database: panel functions, registration wiring, types, seeds (SQL tests first)
 

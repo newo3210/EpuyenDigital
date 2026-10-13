@@ -17,11 +17,11 @@ insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-8000-0000000000a3', 'a3@test.local', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-8000-0000000000a4', 'a4@test.local', 'authenticated', 'authenticated');
 
-insert into public.profiles (id, org_id, full_name, role, is_active) values
-  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador Uno', 'operator', true),
-  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador Dos', 'operator', true),
-  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador Tres', 'operator', true),
-  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-0000-4000-8000-000000000001', 'Soporte', 'support', true);
+insert into public.profiles (id, org_id, full_name, role, is_active, username) values
+  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador Uno', 'operator', true, 'op.uno'),
+  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador Dos', 'operator', true, 'op.dos'),
+  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador Tres', 'operator', true, 'op.tres'),
+  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-0000-4000-8000-000000000001', 'Soporte', 'support', true, 'soporte');
 
 -- ---------------------------------------------------------------------------
 -- Schema: origin column, partial index, function privileges

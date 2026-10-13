@@ -22,11 +22,11 @@ insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-8000-0000000000b1', 'b.op@test.local', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-8000-0000000000c1', 'no.profile@test.local', 'authenticated', 'authenticated');
 
-insert into public.profiles (id, org_id, full_name, role, is_active) values
-  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Admin A', 'admin', true),
-  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator', true),
-  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Inactivo A', 'operator', false),
-  ('00000000-0000-4000-8000-0000000000b1', 'bbbbbbbb-0000-4000-8000-000000000001', 'Operador B', 'operator', true);
+insert into public.profiles (id, org_id, full_name, role, is_active, username) values
+  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-0000-4000-8000-000000000001', 'Admin A', 'admin', true, 'a.admin'),
+  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator', true, 'a.op'),
+  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Inactivo A', 'operator', false, 'a.inactive'),
+  ('00000000-0000-4000-8000-0000000000b1', 'bbbbbbbb-0000-4000-8000-000000000001', 'Operador B', 'operator', true, 'b.op');
 
 -- ---------------------------------------------------------------------------
 -- Schema guarantees

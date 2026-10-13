@@ -16,10 +16,10 @@ insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-8000-0000000000a4', 'a.op2@test.local', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-8000-0000000000a3', 'a.inactive@test.local', 'authenticated', 'authenticated');
 
-insert into public.profiles (id, org_id, full_name, role, is_active) values
-  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator', true),
-  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A2', 'operator', true),
-  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Inactivo A', 'operator', false);
+insert into public.profiles (id, org_id, full_name, role, is_active, username) values
+  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A', 'operator', true, 'a.op'),
+  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-0000-4000-8000-000000000001', 'Operador A2', 'operator', true, 'a.op2'),
+  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-0000-4000-8000-000000000001', 'Inactivo A', 'operator', false, 'a.inactive');
 
 insert into storage.objects (bucket_id, name) values
   ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/00000000-0000-4000-8000-0000000000a4/existing.png');
