@@ -185,8 +185,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output in `reports/2026-10-13-step-11-registrations.md` — `Test Files 8 failed (8)`
 - [x] 11.2 Implement repositories + `infrastructure/storage/animal-media.ts` + pages `registrations`, `registrations/[animalId]`, citizens tab
   - Evidence: tests green — `940 passed (940)`, typecheck 0, lint 0; local PostgREST select check in report §11.2
-- [ ] 11.3 Commit `feat(panel): area registrations with signed photo URLs`
-  - Evidence: commit SHA
+- [x] 11.3 Commit `feat(panel): area registrations with signed photo URLs`
+  - Evidence: commit SHA — `52e6b45`
 
 ## 12. Panel: Bot page and ops scripts
 
