@@ -1,56 +1,33 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "./infrastructure/env.js";
+import { loadWorkerEnvOrExit } from "./infrastructure/env.js";
 import { HttpEvolutionClient } from "./infrastructure/evolution/client.js";
-import {
-  MemoryVisionClient,
-  OpenAiCompatibleVisionClient,
-} from "./infrastructure/llm/vision-client.js";
+import { MemoryVisionClient } from "./infrastructure/llm/vision-client.js";
 import { createSupabaseWorkerStore } from "./infrastructure/supabase-store.js";
 import { runWorkerLoop } from "./jobs/consumer.js";
 import type { JobContext } from "./jobs/types.js";
 
-// Worker entry - poll jobs and dispatch registration handlers
+// Worker entry - fail-closed env, adapters, then poll jobs until SIGINT/SIGTERM
 
+// Default assets - location-help image shipped with the worker.
 const defaultLocationHelpPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../assets/inspectoria/location-help.png",
 );
 
+// main - build the job context from validated env and run the loop.
 async function main() {
-  const env = parseEnv(process.env);
-
-  // Required adapters - in-memory fakes live under src/test only; missing config stops the worker.
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.EVOLUTION_BASE_URL || !env.EVOLUTION_API_KEY) {
-    throw new Error(
-      "WORKER_MISCONFIGURED: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EVOLUTION_BASE_URL and EVOLUTION_API_KEY are required",
-    );
-  }
+  const env = loadWorkerEnvOrExit();
   const store = createSupabaseWorkerStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
   const evolution = new HttpEvolutionClient(env.EVOLUTION_BASE_URL, env.EVOLUTION_API_KEY);
-
-  const vision =
-    env.LLM_VISION_API_KEY && env.LLM_VISION_BASE_URL
-      ? new OpenAiCompatibleVisionClient({
-          baseUrl: env.LLM_VISION_BASE_URL,
-          apiKey: env.LLM_VISION_API_KEY,
-          model: env.LLM_VISION_MODEL,
-          timeoutMs: env.LLM_VISION_TIMEOUT_MS,
-        })
-      : new MemoryVisionClient(() => ({
-          summary: "pending",
-          colors: [],
-          markings: [],
-          notableFeatures: [],
-        }));
 
   const ctx: JobContext = {
     store,
     evolution,
-    vision,
+    vision: new MemoryVisionClient(() => ({ summary: "pending", colors: [], markings: [], notableFeatures: [] })),
     petRegistryEnabled: env.PET_REGISTRY_BOT_ENABLED,
-    defaultSendMode: env.SEND_MODE,
-    defaultAllowlist: env.ALLOWLIST_PHONES,
+    defaultSendMode: "dry_run",
+    defaultAllowlist: [],
     locationHelpImagePath: env.LOCATION_HELP_IMAGE_PATH ?? defaultLocationHelpPath,
   };
 
@@ -58,14 +35,7 @@ async function main() {
   process.on("SIGINT", () => controller.abort());
   process.on("SIGTERM", () => controller.abort());
 
-  console.log(
-    JSON.stringify({
-      msg: "worker_started",
-      sendMode: env.SEND_MODE,
-      linePhone: env.INSPECTORIA_DISPLAY_PHONE,
-    }),
-  );
-
+  console.log(JSON.stringify({ msg: "worker_started", workerId: env.WORKER_ID }));
   await runWorkerLoop(ctx, { pollMs: env.WORKER_POLL_MS, signal: controller.signal });
 }
 

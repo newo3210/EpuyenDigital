@@ -115,10 +115,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 7. Worker fixes (TDD)
 
-- [ ] 7.1 Failing `worker/src/infrastructure/env.test.ts` (each required variable missing → named; removed variables incl. `LLM_VISION_*` absent from schema)
-  - Evidence: failing output in `reports/2026-10-13-step-7-worker.md`
-- [ ] 7.2 Implement worker env + fail-closed boot + scripts `worker:dev` / `worker:start` (`--env-file=worker/.env.local`) + `worker/.env.example`
-  - Evidence: tests green; run without file exits 1 naming variables (output in report)
+- [x] 7.1 Failing `worker/src/infrastructure/env.test.ts` (each required variable missing → named; removed variables incl. `LLM_VISION_*` absent from schema)
+  - Evidence: failing output in `reports/2026-10-13-step-7-worker.md` — `Tests 12 failed (12)`
+- [x] 7.2 Implement worker env + fail-closed boot + scripts `worker:dev` / `worker:start` (`--env-file=worker/.env.local`) + `worker/.env.example`
+  - Evidence: tests green; run without file exits 1 naming variables (output in report) — 12/12; boot prints the 4 names, exit 1
 - [ ] 7.3 Remove the vision feature (D17): delete `analyze-traits.ts`, vision client + tests, `vision-traits.ts`, job type, enqueue after completion, i18n traits copy; adapt flow tests
   - Evidence: `rg -n "analyze_traits|vision|traits" worker packages apps -g '!**/archive/**'` returns nothing; tests green
 - [ ] 7.4 Failing Evolution client tests (fixtures from 6.1): `downloadMedia` uses `getBase64FromMediaMessage` with key + content, never the CDN URL; `sendText` never calls `sendButtons`; Zod response parsing; connection state mapping incl. network error → `unknown`
