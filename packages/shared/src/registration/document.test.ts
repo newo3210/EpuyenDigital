@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redactDocumentId, validateDocumentId } from "./document.js";
+import { redactDocumentId, validateDocumentId } from "./document";
 
 describe("validateDocumentId", () => {
   it("accepts DNI with dots", () => {

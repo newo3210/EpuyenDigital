@@ -3,7 +3,7 @@ import {
   formatRegistrationMessage,
   registrationMessages,
   requiredRegistrationMessageKeys,
-} from "./registration.js";
+} from "./registration";
 
 describe("registration i18n es-AR", () => {
   it("has all required keys with non-empty strings", () => {

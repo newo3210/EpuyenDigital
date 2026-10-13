@@ -5,7 +5,7 @@ import {
   SIZE_MENU_LINES,
   SPECIES_MENU_LINES,
   STERILIZED_MENU_LINES,
-} from "../../registration/menus.js";
+} from "../../registration/menus";
 
 // Registration i18n - es-AR citizen-facing copy for the pet registry bot (UX v2)
 

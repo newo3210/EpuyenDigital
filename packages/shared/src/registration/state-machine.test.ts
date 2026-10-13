@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRegistrationTransition, startRegistrationSession } from "./state-machine.js";
+import { applyRegistrationTransition, startRegistrationSession } from "./state-machine";
 
 describe("startRegistrationSession", () => {
   it("starts welcome for new citizen (no consent)", () => {

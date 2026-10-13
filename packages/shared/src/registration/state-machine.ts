@@ -1,4 +1,4 @@
-import { validateDocumentId } from "./document.js";
+import { validateDocumentId } from "./document";
 import {
   parseConfirmCitizenOk,
   parseHealthCardSkip,
@@ -16,9 +16,9 @@ import {
   type Size,
   type Species,
   type TriState,
-} from "./menus.js";
-import type { RegistrationStep } from "./steps.js";
-import { ANIMAL_START_STEP } from "./steps.js";
+} from "./menus";
+import type { RegistrationStep } from "./steps";
+import { ANIMAL_START_STEP } from "./steps";
 
 // Session payload - partial registration data held in JSONB
 export type SessionPayload = {

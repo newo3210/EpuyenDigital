@@ -3,7 +3,7 @@ import {
   formatMunicipalId,
   normalizeBarrioCode,
   registrationYearBuenosAires,
-} from "./municipal-id.js";
+} from "./municipal-id";
 
 describe("normalizeBarrioCode", () => {
   it("uppercases and trims to 3–4 chars", () => {

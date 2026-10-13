@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { animalDraftSchema } from "./animal.js";
-import { citizenUpsertSchema } from "./citizen.js";
-import { evolutionWebhookSchema } from "./evolution-webhook.js";
-import { jobPayloadSchema } from "./jobs.js";
-import { outboundTextSchema } from "./outbound.js";
-import { registrationSessionSchema } from "./registration-session.js";
-import { visionTraitsSchema } from "./vision-traits.js";
+import { animalDraftSchema } from "./animal";
+import { citizenUpsertSchema } from "./citizen";
+import { evolutionWebhookSchema } from "./evolution-webhook";
+import { jobPayloadSchema } from "./jobs";
+import { outboundTextSchema } from "./outbound";
+import { registrationSessionSchema } from "./registration-session";
+import { visionTraitsSchema } from "./vision-traits";
 
 describe("Zod contracts", () => {
   it("accepts normalized webhook", () => {

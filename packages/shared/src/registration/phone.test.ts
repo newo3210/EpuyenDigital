@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePhone, redactPhone } from "./phone.js";
+import { normalizePhone, redactPhone } from "./phone";
 
 describe("normalizePhone", () => {
   it("normalizes +54 9 2944… to 5492944…", () => {

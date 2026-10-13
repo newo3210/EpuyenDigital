@@ -11,7 +11,7 @@ import {
   parseSterilized,
   RABIES_MENU_LINES,
   SPECIES_MENU_LINES,
-} from "./menus.js";
+} from "./menus";
 
 describe("menu parsers", () => {
   it("parses species by number and label", () => {
