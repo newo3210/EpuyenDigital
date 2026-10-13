@@ -163,8 +163,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: tests green — features/contracts `44 passed (44)`, repositories `26 passed (26)`; local GoTrue duplicate → `email_exists` 422; report §9.2
 - [x] 9.3 Pages `(panel)/admin/areas`, `(panel)/admin/operators` + components (list, create form with username + initial password, member add/remove) + tests; nav "Administración" admins only
   - Evidence: component tests green; `nav-items.test.ts` updated — `21 passed (21)`; full `814 passed (814)`, typecheck 0, lint 0; report §9.3
-- [ ] 9.4 Commit `feat(admin): manage areas, memberships and create operators by username`
-  - Evidence: commit SHA
+- [x] 9.4 Commit `feat(admin): manage areas, memberships and create operators by username`
+  - Evidence: commit SHA — `102ef31`
 
 ## 10. Panel: area navigation and Conversations
 
