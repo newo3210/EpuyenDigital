@@ -152,8 +152,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: tests green or "N/A — `.invalid` accepted" in report — N/A — `.invalid` accepted (report §8.2)
 - [x] 8.3 Failing tests `contracts/auth` + `features/auth/sign-in.test.ts` + `login-form.test.tsx` (identifier username vs email, field errors, mapping with `AUTH_ORG_SLUG`, "Usuario o contraseña incorrectos.", no-JS POST); implement contract, sign-in, form ("Usuario" field), i18n, `AUTH_ORG_SLUG` in web env + `.env.example`
   - Evidence: tests green; existing auth tests updated, not deleted — red `24 failed | 57 passed (81)` → full `729 passed (729)`, typecheck 0, lint 0; report §8.3
-- [ ] 8.4 Commit `feat(auth): username and password login`
-  - Evidence: commit SHA
+- [x] 8.4 Commit `feat(auth): username and password login`
+  - Evidence: commit SHA — `9787662`
 
 ## 9. Panel: admin areas and operators
 
