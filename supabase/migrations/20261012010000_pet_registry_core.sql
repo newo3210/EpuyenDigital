@@ -1,34 +1,19 @@
--- Pet registry core schema - organizations, citizens, animals, sessions, jobs, media
+-- Pet registry core schema - citizens, animals, sessions, jobs, media
+-- organizations and set_updated_at() are owned by the foundation migration; this one only extends them.
 
 create extension if not exists "pgcrypto";
 
--- updated_at trigger helper
-create or replace function public.set_updated_at()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$$;
-
--- organizations
-create table if not exists public.organizations (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  slug text not null unique,
-  timezone text not null default 'America/Argentina/Buenos_Aires',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
+-- organizations (foundation) - timezone + updated_at maintained by the hardened foundation trigger function
+alter table public.organizations
+  add column timezone text not null default 'America/Argentina/Buenos_Aires',
+  add column updated_at timestamptz not null default now();
 
 create trigger organizations_set_updated_at
 before update on public.organizations
 for each row execute function public.set_updated_at();
 
 -- org_settings
-create table if not exists public.org_settings (
+create table public.org_settings (
   org_id uuid primary key references public.organizations(id) on delete cascade,
   send_mode text not null default 'dry_run'
     check (send_mode in ('dry_run', 'allowlist', 'production')),
@@ -44,7 +29,7 @@ before update on public.org_settings
 for each row execute function public.set_updated_at();
 
 -- whatsapp_lines
-create table if not exists public.whatsapp_lines (
+create table public.whatsapp_lines (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   name text not null,
@@ -61,7 +46,7 @@ before update on public.whatsapp_lines
 for each row execute function public.set_updated_at();
 
 -- whatsapp_line_secrets (service role only — RLS on, no policies)
-create table if not exists public.whatsapp_line_secrets (
+create table public.whatsapp_line_secrets (
   line_id uuid primary key references public.whatsapp_lines(id) on delete cascade,
   webhook_secret text,
   api_key_ciphertext text,
@@ -74,7 +59,7 @@ before update on public.whatsapp_line_secrets
 for each row execute function public.set_updated_at();
 
 -- citizens
-create table if not exists public.citizens (
+create table public.citizens (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   full_name text,
@@ -97,7 +82,7 @@ create index if not exists citizens_org_document_idx
   on public.citizens (org_id, document_id);
 
 -- citizen_phones unique (org_id, phone_normalized)
-create table if not exists public.citizen_phones (
+create table public.citizen_phones (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   citizen_id uuid not null references public.citizens(id) on delete cascade,
@@ -107,7 +92,7 @@ create table if not exists public.citizen_phones (
 );
 
 -- animals
-create table if not exists public.animals (
+create table public.animals (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   citizen_id uuid not null references public.citizens(id) on delete cascade,
@@ -121,9 +106,6 @@ create table if not exists public.animals (
   rabies_status text not null check (rabies_status in ('up_to_date', 'pending')),
   microchip text,
   municipal_id text not null,
-  distinctive_traits jsonb,
-  traits_status text not null default 'pending'
-    check (traits_status in ('pending', 'ready', 'pending_manual')),
   latitude numeric(9, 6),
   longitude numeric(9, 6),
   status text not null default 'active' check (status in ('active', 'inactive')),
@@ -137,7 +119,7 @@ before update on public.animals
 for each row execute function public.set_updated_at();
 
 -- animal_photos
-create table if not exists public.animal_photos (
+create table public.animal_photos (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   animal_id uuid not null references public.animals(id) on delete cascade,
@@ -148,7 +130,7 @@ create table if not exists public.animal_photos (
 );
 
 -- neighborhood_codes
-create table if not exists public.neighborhood_codes (
+create table public.neighborhood_codes (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   neighborhood_normalized text not null,
@@ -158,7 +140,7 @@ create table if not exists public.neighborhood_codes (
 );
 
 -- animal_id_counters
-create table if not exists public.animal_id_counters (
+create table public.animal_id_counters (
   org_id uuid not null references public.organizations(id) on delete cascade,
   year int not null,
   last_seq int not null default 0,
@@ -166,7 +148,7 @@ create table if not exists public.animal_id_counters (
 );
 
 -- registration_sessions
-create table if not exists public.registration_sessions (
+create table public.registration_sessions (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   line_id uuid not null references public.whatsapp_lines(id) on delete cascade,
@@ -184,7 +166,7 @@ before update on public.registration_sessions
 for each row execute function public.set_updated_at();
 
 -- messages (minimal inbound/outbound log)
-create table if not exists public.messages (
+create table public.messages (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations(id) on delete cascade,
   line_id uuid not null references public.whatsapp_lines(id) on delete cascade,
@@ -205,7 +187,7 @@ create table if not exists public.messages (
 );
 
 -- jobs
-create table if not exists public.jobs (
+create table public.jobs (
   id uuid primary key default gen_random_uuid(),
   org_id uuid references public.organizations(id) on delete cascade,
   job_type text not null,
@@ -230,7 +212,6 @@ create index if not exists jobs_claim_idx
   where status = 'pending';
 
 -- RLS enable (service role bypasses; no public anon policies for MVP automation tables)
-alter table public.organizations enable row level security;
 alter table public.org_settings enable row level security;
 alter table public.whatsapp_lines enable row level security;
 alter table public.whatsapp_line_secrets enable row level security;
@@ -330,11 +311,11 @@ begin
   insert into public.animals (
     org_id, citizen_id, name, species, sex, breed_color, size, age_stage,
     sterilized, rabies_status, microchip, municipal_id, latitude, longitude,
-    status, traits_status
+    status
   ) values (
     p_org_id, p_citizen_id, p_name, p_species, p_sex, p_breed_color, p_size, p_age_stage,
     p_sterilized, p_rabies_status, p_microchip, v_municipal_id, p_latitude, p_longitude,
-    'active', 'pending'
+    'active'
   )
   returning id into v_animal_id;
 

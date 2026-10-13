@@ -53,16 +53,16 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 3. Database: reconcile Inspectoría migrations (SQL tests first)
 
-- [ ] 3.1 Rename `supabase/tests/pet_registry_pgtap.sql` → `010_inspectoria_core.test.sql`; remove traits assertions; add failing assertions: `organizations` has `timezone` + `updated_at`; org update changes `updated_at` without error; `set_updated_at()` keeps `search_path=''`; `animals` has **no** `distinctive_traits` / `traits_status`
-  - Evidence: failing output in `reports/2026-10-13-step-3-migrations.md`
-- [ ] 3.2 Edit `20261012010000_pet_registry_core.sql` and any later migration touching traits per design D2/D17
-  - Evidence: `git diff` of the migrations in the report
-- [ ] 3.3 `supabase/seed.sql`: foundation `organizations` columns; `dry_run`; empty allowlist
-  - Evidence: seed diff in report
-- [ ] 3.4 `npm run db:reset` from zero + `npm run test:db`: foundation tests 000–006 and 010 pass
-  - Evidence: pgTAP totals in report
-- [ ] 3.5 Commit `fix(db): extend foundation organizations and drop unused vision columns`
-  - Evidence: commit SHA
+- [x] 3.1 Rename `supabase/tests/pet_registry_pgtap.sql` → `010_inspectoria_core.test.sql`; remove traits assertions; add failing assertions: `organizations` has `timezone` + `updated_at`; org update changes `updated_at` without error; `set_updated_at()` keeps `search_path=''`; `animals` has **no** `distinctive_traits` / `traits_status`
+  - Evidence: failing output in `reports/2026-10-13-step-3-migrations.md` — 4 failed + bad plan (14 planned, 4 ran)
+- [x] 3.2 Edit `20261012010000_pet_registry_core.sql` and any later migration touching traits per design D2/D17
+  - Evidence: `git diff` of the migrations in the report — only the core migration referenced traits
+- [x] 3.3 `supabase/seed.sql`: foundation `organizations` columns; `dry_run`; empty allowlist
+  - Evidence: seed diff in report (`[db.seed] enabled = true` so reset loads it)
+- [x] 3.4 `npm run db:reset` from zero + `npm run test:db`: foundation tests 000–006 and 010 pass
+  - Evidence: pgTAP totals in report — Files=8, Tests=150, PASS
+- [x] 3.5 Commit `fix(db): extend foundation organizations and drop unused vision columns`
+  - Evidence: commit SHA — see `git log` (`fix(db): extend foundation organizations and drop unused vision columns`)
 
 ## 4. Database: usernames, areas, area columns, RLS, storage (SQL tests first)
 

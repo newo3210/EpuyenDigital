@@ -1,4 +1,5 @@
--- Seed - epuyen org, Inspectoría line, neighborhood codes
+-- Seed (local only, loaded by `supabase db reset`) - epuyen org, Inspectoría line, safe send settings, neighborhood codes
+-- Organization columns: foundation (id, name, slug) + timezone/updated_at added by the Inspectoría core migration.
 
 insert into public.organizations (id, name, slug, timezone)
 values (
@@ -9,18 +10,17 @@ values (
 )
 on conflict (slug) do nothing;
 
+-- Local default stays safe: dry_run and an empty allowlist (production is bootstrapped separately).
 insert into public.org_settings (
   org_id, send_mode, allowlist_phones, registration_session_ttl_hours, privacy_notice_version
 ) values (
   '00000000-0000-4000-8000-000000000001',
   'dry_run',
-  array['5492944216586'],
+  '{}',
   24,
   'v1'
 )
-on conflict (org_id) do update set
-  send_mode = excluded.send_mode,
-  allowlist_phones = excluded.allowlist_phones;
+on conflict (org_id) do nothing;
 
 insert into public.whatsapp_lines (
   id, org_id, name, display_phone, evolution_instance, status
