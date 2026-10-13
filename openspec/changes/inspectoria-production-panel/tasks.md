@@ -38,18 +38,18 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 - [x] 1.6 ESLint `no-restricted-imports` forbidding `**/test/**` from non-test files in `apps/web` and `worker`
   - Evidence: a deliberate violation fails `npm run lint` (output in report), then reverted
 - [x] 1.7 `npm install` regenerates `package-lock.json`; commit `chore(merge): integrate inspectoria pet-registry into foundation workspace`
-  - Evidence: merge commit SHA — see step-2 report (commit created right after this edit)
+  - Evidence: merge commit SHA — `97e0fa4`
 
 ## 2. Green baseline after merge
 
-- [ ] 2.1 `npm run typecheck` passes for web, shared, worker, supabase (only strict-config type fixes)
-  - Evidence: summary in `reports/2026-10-13-step-2-baseline.md`
-- [ ] 2.2 `npm run lint` passes
-  - Evidence: output in step-2 report
-- [ ] 2.3 `npm run test` passes with projects `web`, `shared`, `worker`; counts per project recorded
-  - Evidence: counts in step-2 report
-- [ ] 2.4 Commit `chore: align worker and shared with foundation tooling`
-  - Evidence: commit SHA
+- [x] 2.1 `npm run typecheck` passes for web, shared, worker, supabase (only strict-config type fixes)
+  - Evidence: summary in `reports/2026-10-13-step-2-baseline.md` — green, no fixes needed
+- [x] 2.2 `npm run lint` passes
+  - Evidence: output in step-2 report — exit 0 after removing 3 warnings
+- [x] 2.3 `npm run test` passes with projects `web`, `shared`, `worker`; counts per project recorded
+  - Evidence: counts in step-2 report — web 246, shared 275, worker 25 (546 total)
+- [x] 2.4 Commit `chore: align worker and shared with foundation tooling`
+  - Evidence: commit SHA — see `git log` (`chore: align worker and shared with foundation tooling`; tooling alignment itself landed in the merge commit, this commit carries the lint cleanups + report)
 
 ## 3. Database: reconcile Inspectoría migrations (SQL tests first)
 

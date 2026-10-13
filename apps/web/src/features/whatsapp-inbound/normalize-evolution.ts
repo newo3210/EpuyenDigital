@@ -21,7 +21,6 @@ function readString(obj: RawData, ...keys: string[]): string | undefined {
 }
 
 function extractPhoneRaw(data: RawData): string {
-  const key = readString(data, "key") ? asRecord(data.key) : data;
   const remote =
     readString(asRecord(data.key), "remoteJid", "remoteJidAlt") ??
     readString(data, "remoteJid", "from", "sender") ??

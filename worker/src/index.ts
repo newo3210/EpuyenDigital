@@ -58,7 +58,6 @@ async function main() {
   process.on("SIGINT", () => controller.abort());
   process.on("SIGTERM", () => controller.abort());
 
-  // eslint-disable-next-line no-console
   console.log(
     JSON.stringify({
       msg: "worker_started",
@@ -71,7 +70,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  // eslint-disable-next-line no-console
   console.error(err);
   process.exit(1);
 });
