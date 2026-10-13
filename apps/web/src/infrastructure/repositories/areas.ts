@@ -1,5 +1,8 @@
 import { RepositoryError, type DbClient } from './errors';
 
+// Accessible area - active area the caller may open (member, or admin of the org).
+export type AccessibleArea = { id: string; name: string; slug: string; color: string | null };
+
 // Area read model - area columns plus its memberships, camelCase.
 export type AreaMember = { userId: string; isLead: boolean };
 export type AreaWithMembers = {
@@ -89,6 +92,22 @@ export async function deleteAreaMember(client: DbClient, member: AreaMemberKey):
     .select('user_id');
   if (error) throw new RepositoryError('area_members.write_failed', error.message);
   if (!data || data.length === 0) throw new RepositoryError('area_members.not_deleted', 'no membership was deleted');
+}
+
+// listAccessibleAreas - current_area_ids() (members: their areas; admins: every org area) narrowed to active areas.
+export async function listAccessibleAreas(client: DbClient): Promise<AccessibleArea[]> {
+  const { data: ids, error: idsError } = await client.rpc('current_area_ids');
+  if (idsError) throw new RepositoryError('areas.read_failed', idsError.message);
+  if (!ids || ids.length === 0) return [];
+
+  const { data, error } = await client
+    .from('areas')
+    .select('id, name, slug, color')
+    .in('id', ids)
+    .eq('is_active', true)
+    .order('name');
+  if (error) throw new RepositoryError('areas.read_failed', error.message);
+  return (data ?? []).map((row) => ({ id: row.id, name: row.name, slug: row.slug, color: row.color }));
 }
 
 // areaBelongsToOrg - ownership check before service-role writes reference an area.

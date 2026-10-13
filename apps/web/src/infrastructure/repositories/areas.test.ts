@@ -4,6 +4,7 @@ import {
   areaBelongsToOrg,
   deleteAreaMember,
   insertArea,
+  listAccessibleAreas,
   listAreasWithMembers,
   updateArea,
   upsertAreaMember,
@@ -160,6 +161,40 @@ describe('deleteAreaMember', () => {
     await expect(deleteAreaMember(mock.client, { areaId: AREA_ID, userId: USER_ID })).rejects.toMatchObject({
       code: 'area_members.not_deleted',
     });
+  });
+});
+
+// Accessible areas - current_area_ids() (members: their areas; admins: every org area) narrowed to active ones.
+describe('listAccessibleAreas', () => {
+  it('reads current_area_ids() then the active areas among them', async () => {
+    const mock = createSupabaseMock();
+    mock.queue('rpc:current_area_ids', { data: [AREA_ID], error: null });
+    mock.queue('areas', { data: [{ id: AREA_ID, name: 'Inspectoría', slug: 'inspectoria', color: null }], error: null });
+
+    await expect(listAccessibleAreas(mock.client)).resolves.toEqual([
+      { id: AREA_ID, name: 'Inspectoría', slug: 'inspectoria', color: null },
+    ]);
+    expect(mock.callsFor('rpc:current_area_ids')).toEqual([{ method: 'rpc', args: [undefined] }]);
+    expect(mock.callsFor('areas')).toEqual([
+      { method: 'select', args: ['id, name, slug, color'] },
+      { method: 'in', args: ['id', [AREA_ID]] },
+      { method: 'eq', args: ['is_active', true] },
+      { method: 'order', args: ['name'] },
+    ]);
+  });
+
+  it('returns no areas without querying when the caller has none', async () => {
+    const mock = createSupabaseMock();
+    mock.queue('rpc:current_area_ids', { data: [], error: null });
+
+    await expect(listAccessibleAreas(mock.client)).resolves.toEqual([]);
+    expect(mock.callsFor('areas')).toEqual([]);
+  });
+
+  it('throws areas.read_failed when the helper fails', async () => {
+    const mock = createSupabaseMock();
+    mock.queue('rpc:current_area_ids', { data: null, error: { message: 'boom' } });
+    await expect(listAccessibleAreas(mock.client)).rejects.toMatchObject({ code: 'areas.read_failed' });
   });
 });
 

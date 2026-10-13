@@ -33,6 +33,15 @@ export function normalizePhone(raw: string): string {
   return digits.startsWith("549") ? digits : `549${digits}`;
 }
 
+// maskPhone - panel display: Argentine mobiles keep country, 9 and a 3-digit area code; only the last two digits otherwise
+export function maskPhone(phone: string): string {
+  const n = phone.replace(/\D/g, "");
+  if (n.length < 6) return "***";
+  const tail = n.slice(-2);
+  if (n.startsWith("549") && n.length === 13) return `+54 9 ${n.slice(3, 6)} ***-**${tail}`;
+  return `+*** ***-**${tail}`;
+}
+
 // redactPhone - mask for logs
 export function redactPhone(phone: string): string {
   const n = phone.replace(/\D/g, "");

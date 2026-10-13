@@ -1,4 +1,5 @@
-import { visibleNavItems } from './nav-items';
+import { esAR } from '@/i18n/es-AR';
+import { areaNavLinks, visibleNavItems } from './nav-items';
 
 const hrefs = (role: Parameters<typeof visibleNavItems>[0]) => visibleNavItems(role).map((item) => item.href);
 
@@ -19,5 +20,16 @@ describe('visibleNavItems', () => {
 
   it('shows Soporte and Administración to admins', () => {
     expect(hrefs('admin')).toEqual(['/inbox', '/citizens', '/tasks', '/settings/profile', '/support/errors', '/admin']);
+  });
+});
+
+// Area links - Conversaciones, Registros and Bot under /areas/[slug].
+describe('areaNavLinks', () => {
+  it('builds the three area sections in order', () => {
+    expect(areaNavLinks('inspectoria').map(({ href, label }) => ({ href, label }))).toEqual([
+      { href: '/areas/inspectoria/conversations', label: esAR.areas.nav.conversations },
+      { href: '/areas/inspectoria/registrations', label: esAR.areas.nav.registrations },
+      { href: '/areas/inspectoria/bot', label: esAR.areas.nav.bot },
+    ]);
   });
 });

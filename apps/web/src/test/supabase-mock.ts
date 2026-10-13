@@ -90,6 +90,18 @@ export function createSupabaseMock() {
           storageCalls.push({ bucket, method: 'remove', args });
           return { data: storageError ? null : [], error: storageError };
         },
+        createSignedUrls: async (paths: string[], expiresIn: number) => {
+          storageCalls.push({ bucket, method: 'createSignedUrls', args: [paths, expiresIn] });
+          if (storageError) return { data: null, error: storageError };
+          return {
+            data: paths.map((path) =>
+              path.includes('denied')
+                ? { path, signedUrl: null, error: 'Object not found' }
+                : { path, signedUrl: `https://storage.test/${path}?token=t`, error: null },
+            ),
+            error: null,
+          };
+        },
       }),
     },
   } as unknown as SupabaseClient<Database>;

@@ -1,4 +1,15 @@
-import { LifeBuoy, ListChecks, MessagesSquare, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import {
+  Bot,
+  LifeBuoy,
+  ListChecks,
+  MessageCircle,
+  MessagesSquare,
+  PawPrint,
+  Settings,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Role } from '@epuyen/shared';
 import { esAR } from '@/i18n/es-AR';
 
@@ -23,4 +34,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
 // Role filter - sections the given role may open.
 export function visibleNavItems(role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
+}
+
+// Area links - the three sections of one accessible area.
+export function areaNavLinks(slug: string): NavItem[] {
+  return [
+    { href: `/areas/${slug}/conversations`, label: esAR.areas.nav.conversations, icon: MessageCircle },
+    { href: `/areas/${slug}/registrations`, label: esAR.areas.nav.registrations, icon: PawPrint },
+    { href: `/areas/${slug}/bot`, label: esAR.areas.nav.bot, icon: Bot },
+  ];
 }
