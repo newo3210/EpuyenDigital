@@ -12,16 +12,16 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 0. Setup: Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Confirm current branch is `feature/inspectoria-production-panel` and the working tree is clean except this change folder and untracked `.cursor/commands/*` (leave those untracked; do not mix them into this change)
-  - Evidence: `git branch --show-current`; `git status --short` in `reports/2026-10-13-step-0-setup.md`
-- [ ] 0.2 `git fetch origin`; record SHAs of `HEAD`, `origin/feature/foundation-workspace-auth`, `origin/cursor/inspectoria-pet-registry-ux-v2-4cd2`, merge base (expected `787b935`)
-  - Evidence: SHAs in the step-0 report
-- [ ] 0.3 Commit the approved OpenSpec artifacts alone: `docs(openspec): plan inspectoria-production-panel`
-  - Evidence: commit SHA
-- [ ] 0.4 Tag rollback point `pre-inspectoria-merge` on `HEAD` (local tag)
-  - Evidence: `git tag --list pre-inspectoria-merge`
+- [x] 0.1 Confirm current branch is `feature/inspectoria-production-panel` and the working tree is clean except this change folder and untracked `.cursor/commands/*` (leave those untracked; do not mix them into this change)
+  - Evidence: `git branch --show-current`; `git status --short` in `reports/2026-10-13-step-0-setup.md` — branch ok, tree clean (`.cursor/commands/*` already tracked)
+- [x] 0.2 `git fetch origin`; record SHAs of `HEAD`, `origin/feature/foundation-workspace-auth`, `origin/cursor/inspectoria-pet-registry-ux-v2-4cd2`, merge base (expected `787b935`)
+  - Evidence: SHAs in the step-0 report — HEAD e2cfaf2, foundation 3a23062, ux-v2 c6ff820, base 787b935
+- [x] 0.3 Commit the approved OpenSpec artifacts alone: `docs(openspec): plan inspectoria-production-panel`
+  - Evidence: commit SHA — e2cfaf2 (`docs(openspec): propose and approve inspectoria-production-panel`, artifacts only)
+- [x] 0.4 Tag rollback point `pre-inspectoria-merge` on `HEAD` (local tag)
+  - Evidence: `git tag --list pre-inspectoria-merge` — tag on e2cfaf2
 - [ ] 0.5 Push branch with upstream tracking (`git push -u origin feature/inspectoria-production-panel`)
-  - Evidence: `git status -sb` shows upstream
+  - Evidence: `git status -sb` shows upstream — DEFERRED: parent instruction "Do NOT push to remote" for this apply session; human pushes later
 
 ## 1. Integration: merge the Inspectoría branch (no behavior change)
 
