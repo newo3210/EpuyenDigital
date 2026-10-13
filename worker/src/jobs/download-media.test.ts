@@ -22,8 +22,6 @@ function setup() {
     store,
     evolution,
     petRegistryEnabled: true,
-    defaultSendMode: "dry_run",
-    defaultAllowlist: [],
   };
   return { store, evolution, ctx };
 }

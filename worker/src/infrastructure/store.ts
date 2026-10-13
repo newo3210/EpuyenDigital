@@ -49,6 +49,17 @@ export type OrgSettingsRow = {
   privacyNoticeVersion: string;
 };
 
+// Outbound row - bot message audit; `sent` keeps the Evolution id, other statuses use `job:<jobId>`.
+export type OutboundRow = {
+  orgId: string;
+  lineId: string;
+  phone: string;
+  text: string;
+  deliveryStatus: "sent" | "blocked" | "simulated" | "failed";
+  externalId: string;
+  errorCode?: string | null;
+};
+
 export type CompleteAnimalResult = {
   animalId: string;
   municipalId: string;
@@ -57,7 +68,10 @@ export type CompleteAnimalResult = {
 export type WorkerStore = {
   claimNextJob(): Promise<{ id: string; payload: JobPayload; attempts: number; maxAttempts: number } | null>;
   markJobDone(id: string): Promise<void>;
-  markJobFailed(id: string, error: string, retry: boolean): Promise<void>;
+  /** Back to `pending` with `available_at = now() + delayMs`. */
+  retryJob(id: string, error: string, delayMs: number): Promise<void>;
+  /** Terminal failure through SQL `fail_job_final` (status `failed`, error truncated). */
+  failJobFinal(id: string, error: string): Promise<void>;
   getMessage(id: string): Promise<MessageRow | null>;
   getOrgSettings(orgId: string): Promise<OrgSettingsRow>;
   findCitizenByPhone(orgId: string, phone: string): Promise<CitizenRow | null>;
@@ -90,14 +104,8 @@ export type WorkerStore = {
     }[];
   }): Promise<CompleteAnimalResult & { alreadyDone: boolean }>;
   enqueueJob(orgId: string | null, payload: JobPayload): Promise<void>;
-  persistOutbound(params: {
-    orgId: string;
-    lineId: string;
-    phone: string;
-    text: string;
-    deliveryStatus: "sent" | "blocked" | "simulated";
-    externalId?: string;
-  }): Promise<void>;
+  /** Insert one outbound row; a repeated `(line, externalId)` is ignored (idempotent retries). */
+  persistOutbound(params: OutboundRow): Promise<void>;
   getLineInstance(lineId: string): Promise<{ instance: string; orgId: string } | null>;
   saveMedia(params: {
     orgId: string;

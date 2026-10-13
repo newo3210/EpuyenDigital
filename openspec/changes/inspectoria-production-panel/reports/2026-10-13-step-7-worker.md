@@ -119,3 +119,38 @@ Passing already (kept as regressions): menus by number/label, invalid option, we
  Test Files  65 passed (65)   Tests  696 passed (696)
  typecheck 0; lint 0
 ```
+
+## 7.10 Failing — send pipeline (D10)
+
+`worker/src/jobs/send-outbound.test.ts` (test support: `MemoryEvolutionClient.sendError` to simulate Evolution failures):
+- env `SEND_MODE` / `ALLOWLIST_PHONES` and context defaults cannot override `org_settings` (allowlist mode, empty allowlist → `blocked`, no Evolution call);
+- `production` sends to a non-allowlisted phone, row `sent` with the Evolution id;
+- `dry_run` → `simulated`, allowlist miss → `blocked`, both with `external_id = job:<jobId>`;
+- re-running a non-sent job keeps one row;
+- Evolution `EVOLUTION_HTTP_500`: attempts 1–4 back off 2/4/8/16 s with no rows; attempt 5 → `fail_job_final`, job `failed`, exactly one `failed` row with `error_code` and `job:<jobId>`.
+
+```
+ FAIL |worker| src/jobs/send-outbound.test.ts (6 tests | 6 failed)
+   ignores env … → expected [ { … } ] to have a length of +0 but got 1
+   production … / dry_run … → missing externalId / errorCode
+   re-running … → expected length 1 but got 2
+   backs off … → expected undefined to deeply equal [ 2000, 4000, 8000, 16000 ]
+   last attempt … → finalFailedJobIds undefined
+ Tests  6 failed (6)
+```
+
+## 7.11 Implement D10
+
+- `JobContext` loses `defaultSendMode` / `defaultAllowlist` (removed from `index.ts` and every test context); `send-outbound.ts` reads `org_settings` only (`SupabaseWorkerStore.getOrgSettings` keeps the fail-safe `dry_run` when the row is missing — not env).
+- Handlers receive `JobMeta { jobId }`; non-sent rows (`simulated` / `blocked` / `failed`) use `external_id = job:<jobId>`; `sent` keeps the Evolution id.
+- Consumer: retry → `store.retryJob(id, error, 2^attempts s)` (`available_at` + `locked_at = null`); terminal → `store.failJobFinal` (RPC `fail_job_final`) then the final-failure hook. `send_outbound` final-failure hook writes one `failed` row with `error_code` (≤ 64 chars, redacted Evolution code).
+- `persistOutbound` is now `INSERT … ON CONFLICT (line_id, external_id) DO NOTHING` (supabase-js `upsert` + `ignoreDuplicates`) with `origin = 'bot'`, `error_code`, and throws on error (it previously ignored insert errors). `area_id` comes from the `messages_area_matches_line` trigger. Checked on the local DB in a rolled-back transaction: two inserts with the same `job:` id → 1 row, `area_id` set.
+- Store port: `markJobFailed` replaced by `retryJob` + `failJobFinal`; `OutboundRow` type.
+- `LINE_NOT_FOUND` in `send_outbound` is now a `PermanentJobError` (no pointless retries).
+
+```
+ Test Files  66 passed (66)   Tests  702 passed (702)
+ typecheck 0; lint 0
+ rg -n "SEND_MODE|ALLOWLIST_PHONES" worker packages apps --glob "!**/node_modules/**" --glob "!**/*.test.ts"   → no matches (exit 1)
+```
+Remaining matches are only negative regression tests (`env.test.ts` rejects the keys, `send-outbound.test.ts` proves they are ignored); no production code references them.

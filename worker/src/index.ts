@@ -24,8 +24,6 @@ async function main() {
     store,
     evolution,
     petRegistryEnabled: env.PET_REGISTRY_BOT_ENABLED,
-    defaultSendMode: "dry_run",
-    defaultAllowlist: [],
     locationHelpImagePath: env.LOCATION_HELP_IMAGE_PATH ?? defaultLocationHelpPath,
   };
 

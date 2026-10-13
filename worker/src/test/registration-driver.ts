@@ -27,8 +27,6 @@ export function makeRegistrationCtx(store: MemoryWorkerStore): JobContext & { ev
     store,
     evolution,
     petRegistryEnabled: true,
-    defaultSendMode: "dry_run",
-    defaultAllowlist: [],
   };
 }
 

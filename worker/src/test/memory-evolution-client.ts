@@ -19,13 +19,17 @@ export class MemoryEvolutionClient implements EvolutionClient {
   media = new Map<string, DownloadedMedia>();
   downloads: DownloadMediaParams[] = [];
   connectionState: LineConnectionState = "connected";
+  /** When set, sendText / sendImage throw this error (Evolution down or rejecting). */
+  sendError: Error | null = null;
 
   async sendText(params: SendTextParams): Promise<SentMessage> {
+    if (this.sendError) throw this.sendError;
     this.sent.push({ phone: params.phone, text: params.text });
     return { externalId: `mem-${this.sent.length}` };
   }
 
   async sendImage(params: SendImageParams): Promise<SentMessage> {
+    if (this.sendError) throw this.sendError;
     this.sent.push({
       phone: params.phone,
       text: params.caption ?? "",

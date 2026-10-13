@@ -14,8 +14,6 @@ function makeCtx(
     store,
     evolution,
     petRegistryEnabled: true,
-    defaultSendMode: "dry_run",
-    defaultAllowlist: ["5492944216586"],
   };
 }
 

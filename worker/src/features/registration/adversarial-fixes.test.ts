@@ -124,8 +124,6 @@ function makeCtx(store: MemoryWorkerStore): JobContext {
     store,
     evolution,
     petRegistryEnabled: true,
-    defaultSendMode: "dry_run",
-    defaultAllowlist: ["5492944216586"],
     locationHelpImagePath: locationHelpPath,
   };
 }

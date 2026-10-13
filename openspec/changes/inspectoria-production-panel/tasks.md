@@ -133,10 +133,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output — `Tests 7 failed | 25 passed (32)` + privacy-notice module missing; report §7.8
 - [x] 7.9 Implement D9 + D19 (session fields, `complete_registration` job, lease use, i18n notice) in `packages/shared` and worker
   - Evidence: tests green — `Test Files 65 passed (65) / Tests 696 passed (696)`, typecheck 0, lint 0; report §7.9
-- [ ] 7.10 Failing `send-outbound` tests: env cannot override DB mode; `production` sends to any phone (`sent`); `simulated`/`blocked`; backoff retries; last attempt → one `failed` row with `error_code`; no duplicates across retries
-  - Evidence: failing output
-- [ ] 7.11 Implement D10 (remove env send defaults from `JobContext`, `fail_job_final`)
-  - Evidence: tests green; `rg -n "SEND_MODE|ALLOWLIST_PHONES" worker packages apps` only in docs
+- [x] 7.10 Failing `send-outbound` tests: env cannot override DB mode; `production` sends to any phone (`sent`); `simulated`/`blocked`; backoff retries; last attempt → one `failed` row with `error_code`; no duplicates across retries
+  - Evidence: failing output — `Tests 6 failed (6)` in `worker/src/jobs/send-outbound.test.ts`; report §7.10
+- [x] 7.11 Implement D10 (remove env send defaults from `JobContext`, `fail_job_final`)
+  - Evidence: tests green; `rg -n "SEND_MODE|ALLOWLIST_PHONES" worker packages apps` only in docs — `Tests 702 passed (702)`; rg outside `*.test.ts` → no matches (remaining hits are negative regression tests only); report §7.11
 - [ ] 7.12 Failing health tests: heartbeat interval; connection poll writes state; Evolution down → `unknown`, loop survives; final job failure writes redacted `error_logs` (`source = 'worker'`, phone absent)
   - Evidence: failing output
 - [ ] 7.13 Implement `worker/src/features/health/**`, `infrastructure/heartbeat.ts`, `infrastructure/error-log.ts`

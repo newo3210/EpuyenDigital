@@ -11,6 +11,7 @@ import type {
   CompleteAnimalResult,
   MessageRow,
   OrgSettingsRow,
+  OutboundRow,
   SessionRow,
   WorkerStore,
 } from "../infrastructure/store.js";
@@ -25,6 +26,8 @@ type JobInternal = {
   attempts: number;
   maxAttempts: number;
   error?: string;
+  /** Backoff delays requested by the consumer (availability is not enforced in memory). */
+  retryDelaysMs?: number[];
 };
 
 export class MemoryWorkerStore implements WorkerStore {
@@ -51,10 +54,14 @@ export class MemoryWorkerStore implements WorkerStore {
     orgId: string;
   }> = [];
   outbounds: Array<{
+    lineId: string;
     phone: string;
     text: string;
     deliveryStatus: string;
+    externalId: string;
+    errorCode: string | null;
   }> = [];
+  finalFailedJobIds: string[] = [];
   storage = new Map<string, { bytes: Uint8Array; mime: string }>();
   counters = new Map<string, number>();
   settings: OrgSettingsRow = {
@@ -91,11 +98,20 @@ export class MemoryWorkerStore implements WorkerStore {
     if (job) job.status = "done";
   }
 
-  async markJobFailed(id: string, error: string, retry: boolean) {
+  async retryJob(id: string, error: string, delayMs: number) {
     const job = this.jobs.find((j) => j.id === id);
     if (!job) return;
     job.error = error;
-    job.status = retry && job.attempts < job.maxAttempts ? "pending" : "failed";
+    job.status = "pending";
+    job.retryDelaysMs = [...(job.retryDelaysMs ?? []), delayMs];
+  }
+
+  async failJobFinal(id: string, error: string) {
+    const job = this.jobs.find((j) => j.id === id);
+    if (!job) return;
+    job.error = error.slice(0, 500);
+    job.status = "failed";
+    this.finalFailedJobIds.push(id);
   }
 
   async getMessage(id: string) {
@@ -313,18 +329,18 @@ export class MemoryWorkerStore implements WorkerStore {
     });
   }
 
-  async persistOutbound(params: {
-    orgId: string;
-    lineId: string;
-    phone: string;
-    text: string;
-    deliveryStatus: "sent" | "blocked" | "simulated";
-    externalId?: string;
-  }) {
+  async persistOutbound(params: OutboundRow) {
+    const duplicate = this.outbounds.some(
+      (o) => o.lineId === params.lineId && o.externalId === params.externalId,
+    );
+    if (duplicate) return;
     this.outbounds.push({
+      lineId: params.lineId,
       phone: params.phone,
       text: params.text,
       deliveryStatus: params.deliveryStatus,
+      externalId: params.externalId,
+      errorCode: params.errorCode ?? null,
     });
   }
 

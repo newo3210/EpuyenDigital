@@ -11,6 +11,7 @@ import type {
   CitizenRow,
   MessageRow,
   OrgSettingsRow,
+  OutboundRow,
   SessionRow,
   WorkerStore,
 } from "./store.js";
@@ -81,15 +82,25 @@ class SupabaseWorkerStore implements WorkerStore {
     await this.client.from("jobs").update({ status: "done", error: null }).eq("id", id);
   }
 
-  async markJobFailed(id: string, error: string, retry: boolean) {
-    await this.client
+  async retryJob(id: string, error: string, delayMs: number) {
+    const { error: updateError } = await this.client
       .from("jobs")
       .update({
-        status: retry ? "pending" : "failed",
+        status: "pending",
         error,
-        available_at: new Date(Date.now() + 5_000).toISOString(),
+        locked_at: null,
+        available_at: new Date(Date.now() + delayMs).toISOString(),
       })
       .eq("id", id);
+    if (updateError) throw updateError;
+  }
+
+  async failJobFinal(id: string, error: string) {
+    const { error: rpcError } = await this.client.rpc("fail_job_final", {
+      p_job_id: id,
+      p_error: error,
+    });
+    if (rpcError) throw rpcError;
   }
 
   async getMessage(id: string): Promise<MessageRow | null> {
@@ -340,24 +351,23 @@ class SupabaseWorkerStore implements WorkerStore {
     if (error) throw error;
   }
 
-  async persistOutbound(params: {
-    orgId: string;
-    lineId: string;
-    phone: string;
-    text: string;
-    deliveryStatus: "sent" | "blocked" | "simulated";
-    externalId?: string;
-  }) {
-    await this.client.from("messages").insert({
-      org_id: params.orgId,
-      line_id: params.lineId,
-      external_id: params.externalId ?? `local-out-${Date.now()}-${Math.random()}`,
-      direction: "outbound",
-      phone_normalized: params.phone,
-      kind: "text",
-      body: params.text,
-      delivery_status: params.deliveryStatus,
-    });
+  async persistOutbound(params: OutboundRow) {
+    const { error } = await this.client.from("messages").upsert(
+      {
+        org_id: params.orgId,
+        line_id: params.lineId,
+        external_id: params.externalId,
+        direction: "outbound",
+        origin: "bot",
+        phone_normalized: params.phone,
+        kind: "text",
+        body: params.text,
+        delivery_status: params.deliveryStatus,
+        error_code: params.errorCode ?? null,
+      },
+      { onConflict: "line_id,external_id", ignoreDuplicates: true },
+    );
+    if (error) throw error;
   }
 
   async getLineInstance(lineId: string) {
