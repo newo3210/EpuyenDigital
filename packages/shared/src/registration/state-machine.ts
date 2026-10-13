@@ -4,7 +4,6 @@ import {
   parseHealthCardSkip,
   parseLocationHelpChoice,
   parseLocationSkip,
-  parsePhotoFinish,
   parseRabiesStatus,
   parseReturningMenu,
   parseSex,
@@ -19,6 +18,13 @@ import {
 } from "./menus";
 import type { RegistrationStep } from "./steps";
 import { ANIMAL_START_STEP } from "./steps";
+
+// Stored media entry - storage object kept until the animal exists.
+export type StoredMedia = {
+  messageId: string;
+  kind: "animal" | "health_card";
+  storagePath: string;
+};
 
 // Session payload - partial registration data held in JSONB
 export type SessionPayload = {
@@ -40,10 +46,16 @@ export type SessionPayload = {
   sterilized?: TriState;
   rabiesStatus?: RabiesStatus;
   microchip?: string;
-  animalPhotoCount?: number;
+  /** Media messages received but not stored yet (download_media in flight). */
   pendingMediaMessageIds?: string[];
   /** messageId → photo kind for completion linking */
   pendingMediaKinds?: Record<string, "animal" | "health_card">;
+  /** Media already in private storage, linked to the animal at completion. */
+  storedMedia?: StoredMedia[];
+  /** Stored photos of kind `animal` (completion needs at least one). */
+  storedPhotoCount?: number;
+  /** Citizen said "Listo" while media was pending; completion runs when the last one settles. */
+  finishRequested?: boolean;
   completedAnimalId?: string;
   completedMunicipalId?: string;
 };
@@ -329,7 +341,6 @@ export function applyRegistrationTransition(input: TransitionInput): TransitionR
     case "health_card_photo_optional": {
       if (input.kind === "image") {
         step = "animal_photos";
-        payload.animalPhotoCount = payload.animalPhotoCount ?? 0;
         effects.push({ messageKey: "animal.ask_photos" });
         break;
       }
@@ -342,8 +353,8 @@ export function applyRegistrationTransition(input: TransitionInput): TransitionR
       break;
     }
     case "animal_photos": {
+      // Images are acknowledged here; the worker tracks them as pending until stored (D9)
       if (input.kind === "image") {
-        payload.animalPhotoCount = (payload.animalPhotoCount ?? 0) + 1;
         effects.push({ messageKey: "animal.photo_ack" });
         break;
       }
@@ -351,22 +362,23 @@ export function applyRegistrationTransition(input: TransitionInput): TransitionR
         effects.push({ messageKey: "animal.ask_photos_image" });
         break;
       }
-      const raw = textOf(input);
-      if (!requireNonEmpty(raw)) {
-        if ((payload.animalPhotoCount ?? 0) < 1) {
-          effects.push({ messageKey: "animal.photos_required" });
-        } else {
-          effects.push({ messageKey: "animal.photo_ack" });
-        }
+      // Listo/OK or any other non-empty text finishes once at least one animal photo exists
+      const pending = payload.pendingMediaMessageIds ?? [];
+      const stored = payload.storedPhotoCount ?? 0;
+      const pendingAnimal = pending.filter(
+        (id) => (payload.pendingMediaKinds?.[id] ?? "animal") === "animal",
+      ).length;
+      if (stored + pendingAnimal < 1) {
+        effects.push({ messageKey: "animal.photos_required" });
         break;
       }
-      // Option A: Listo/OK/any non-image text after ≥1 photo completes
-      const finishHint = parsePhotoFinish(raw);
-      if (finishHint === "another" && (payload.animalPhotoCount ?? 0) >= 1) {
-        // Product: any non-image text finishes; "otra" still completes after ≥1 photo
+      if (!requireNonEmpty(textOf(input))) {
+        effects.push({ messageKey: "animal.photo_ack" });
+        break;
       }
-      if ((payload.animalPhotoCount ?? 0) < 1) {
-        effects.push({ messageKey: "animal.photos_required" });
+      if (pending.length > 0) {
+        payload.finishRequested = true;
+        effects.push({ messageKey: "animal.photos_saving" });
         break;
       }
       step = "completing";

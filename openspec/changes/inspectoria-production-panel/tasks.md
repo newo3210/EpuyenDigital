@@ -129,10 +129,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output — `Tests 11 failed | 7 passed (18)` + sniff module missing; report §7.6
 - [x] 7.7 Implement `download-media.ts` (sniff helper moved to `packages/shared` if pure)
   - Evidence: tests green — 63 files / 673 passed; typecheck + lint 0; sniff helper in `packages/shared/src/media/sniff-image.ts`; report §7.7
-- [ ] 7.8 Failing flow tests: `Listo` with stored photo completes; `Listo` with pending photo → "guardando" then auto-complete via `complete_registration`; pending final failure asks to resend; menus accept number or label (accent-insensitive); invalid option re-prompts; welcome has **no** privacy text; completion sends confirmation + privacy notice (same or next message) and stores `privacy_notice_version`
-  - Evidence: failing output
-- [ ] 7.9 Implement D9 + D19 (session fields, `complete_registration` job, lease use, i18n notice) in `packages/shared` and worker
-  - Evidence: tests green
+- [x] 7.8 Failing flow tests: `Listo` with stored photo completes; `Listo` with pending photo → "guardando" then auto-complete via `complete_registration`; pending final failure asks to resend; menus accept number or label (accent-insensitive); invalid option re-prompts; welcome has **no** privacy text; completion sends confirmation + privacy notice (same or next message) and stores `privacy_notice_version`
+  - Evidence: failing output — `Tests 7 failed | 25 passed (32)` + privacy-notice module missing; report §7.8
+- [x] 7.9 Implement D9 + D19 (session fields, `complete_registration` job, lease use, i18n notice) in `packages/shared` and worker
+  - Evidence: tests green — `Test Files 65 passed (65) / Tests 696 passed (696)`, typecheck 0, lint 0; report §7.9
 - [ ] 7.10 Failing `send-outbound` tests: env cannot override DB mode; `production` sends to any phone (`sent`); `simulated`/`blocked`; backoff retries; last attempt → one `failed` row with `error_code`; no duplicates across retries
   - Evidence: failing output
 - [ ] 7.11 Implement D10 (remove env send defaults from `JobContext`, `fail_job_final`)

@@ -283,6 +283,8 @@ export class MemoryWorkerStore implements WorkerStore {
       citizenId: params.citizenId,
       payload: params.payload,
     });
+    const citizen = this.citizens.find((c) => c.id === params.citizenId);
+    if (citizen) citizen.privacyNoticeVersion = this.settings.privacyNoticeVersion;
     for (const photo of params.photos) {
       await this.linkAnimalPhoto({
         orgId: session.orgId,
@@ -361,9 +363,8 @@ export class MemoryWorkerStore implements WorkerStore {
     if (msg) msg.storagePath = storagePath;
   }
 
-  async getPendingAnimalIdForSession(sessionId: string) {
-    const session = [...this.sessions.values()].find((s) => s.id === sessionId);
-    return session?.payload.completedAnimalId ?? null;
+  async getSessionById(sessionId: string) {
+    return [...this.sessions.values()].find((s) => s.id === sessionId) ?? null;
   }
 
   // Test seeding - messages default their media reference to an image node pointing at mediaUrl.

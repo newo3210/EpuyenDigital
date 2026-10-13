@@ -6,10 +6,19 @@ import {
   sniffImageMime,
   type JobPayload,
 } from "@epuyen/shared";
+import {
+  enqueuePhotosRequired,
+  settleFailedMedia,
+  settleStoredMedia,
+  type MediaSettlement,
+} from "../features/registration/complete-registration.js";
+import type { MessageRow, SessionRow } from "../infrastructure/store.js";
 import { PermanentJobError } from "./errors.js";
 import type { JobContext } from "./types.js";
 
-// download_media - Evolution decrypt (key + content) → sniffed image → private storage → photo link
+// download_media - Evolution decrypt (key + content) → sniffed image → private storage → session/photo link
+
+type DownloadMediaJob = Extract<JobPayload, { type: "download_media" }>;
 
 export async function handleDownloadMedia(
   rawPayload: unknown,
@@ -46,19 +55,24 @@ export async function handleDownloadMedia(
   });
   await ctx.store.updateMessageStorage(payload.messageId, stored);
 
-  const animalId = payload.sessionId
-    ? await ctx.store.getPendingAnimalIdForSession(payload.sessionId)
-    : null;
-
-  if (animalId) {
-    await ctx.store.linkAnimalPhoto({
-      orgId: payload.orgId,
-      animalId,
+  await withJobSession(ctx, payload, message, async (session) => {
+    if (session.payload.completedAnimalId) {
+      await ctx.store.linkAnimalPhoto({
+        orgId: payload.orgId,
+        animalId: session.payload.completedAnimalId,
+        kind: payload.kind,
+        storagePath: stored,
+        messageId: payload.messageId,
+      });
+      return;
+    }
+    const settlement = settleStoredMedia(session.payload, {
+      messageId: payload.messageId,
       kind: payload.kind,
       storagePath: stored,
-      messageId: payload.messageId,
     });
-  }
+    await applySettlement(ctx, payload, session, settlement);
+  });
 }
 
 // download_media final failure - drop the photo from the session's pending set and ask to resend
@@ -72,21 +86,9 @@ export async function handleDownloadMediaFinalFailure(
   const message = await ctx.store.getMessage(payload.messageId);
   if (!message) return;
 
-  await ctx.store.runWithSessionLock(message.lineId, message.phoneNormalized, async () => {
-    const session = await ctx.store.lockSession(message.lineId, message.phoneNormalized);
-    if (!session || (payload.sessionId && session.id !== payload.sessionId)) return;
-    const pendingIds = session.payload.pendingMediaMessageIds ?? [];
-    if (!pendingIds.includes(payload.messageId)) return;
-    const pendingKinds = { ...(session.payload.pendingMediaKinds ?? {}) };
-    delete pendingKinds[payload.messageId];
-    await ctx.store.upsertSession({
-      ...session,
-      payload: {
-        ...session.payload,
-        pendingMediaMessageIds: pendingIds.filter((id) => id !== payload.messageId),
-        pendingMediaKinds: pendingKinds,
-      },
-    });
+  await withJobSession(ctx, payload, message, async (session) => {
+    if (session.payload.completedAnimalId) return;
+    await applySettlement(ctx, payload, session, settleFailedMedia(session.payload, payload.messageId));
   });
 
   await ctx.store.enqueueJob(payload.orgId, {
@@ -95,4 +97,39 @@ export async function handleDownloadMediaFinalFailure(
     phone: message.phoneNormalized,
     text: formatRegistrationMessage("animal.photo_failed"),
   });
+}
+
+// withJobSession - run under the session lease only when the job's session is still current
+async function withJobSession(
+  ctx: JobContext,
+  payload: DownloadMediaJob,
+  message: MessageRow,
+  fn: (session: SessionRow) => Promise<void>,
+): Promise<void> {
+  await ctx.store.runWithSessionLock(message.lineId, message.phoneNormalized, async () => {
+    const session = await ctx.store.lockSession(message.lineId, message.phoneNormalized);
+    if (!session || (payload.sessionId && session.id !== payload.sessionId)) return;
+    await fn(session);
+  });
+}
+
+// applySettlement - persist the new payload, then queue completion or the photo request
+async function applySettlement(
+  ctx: JobContext,
+  payload: DownloadMediaJob,
+  session: SessionRow,
+  settlement: MediaSettlement,
+): Promise<void> {
+  if (settlement.payload === session.payload) return;
+  await ctx.store.upsertSession({ ...session, payload: settlement.payload });
+  if (settlement.next === "complete") {
+    await ctx.store.enqueueJob(payload.orgId, {
+      type: "complete_registration",
+      sessionId: session.id,
+      orgId: payload.orgId,
+      areaId: payload.areaId,
+    });
+  } else if (settlement.next === "photos_required") {
+    await enqueuePhotosRequired(ctx, session);
+  }
 }

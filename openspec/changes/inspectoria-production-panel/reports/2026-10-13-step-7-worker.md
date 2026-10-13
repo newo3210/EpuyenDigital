@@ -87,3 +87,35 @@ Cases: `sendText` body `{ number, text }` + `apikey` header + `key.id`; legacy `
  Test Files  63 passed (63)   Tests  673 passed (673)
  typecheck 0; lint 0
 ```
+
+## 7.8 Failing — photo completion (D9) + privacy notice (D19)
+
+- `packages/shared/src/registration/state-machine.test.ts`: photo tests moved from "images received" (`animalPhotoCount`) to **stored** photos (`storedPhotoCount`); new: `Listo` with a pending photo → `animal.photos_saving`, `finishRequested = true`, no completion (also when another photo is already stored); only a pending health card and no animal photo → `photos_required`; menus by number/label accent- and case-insensitive (`2`, `PERRO`, `pequeno`, `NO SE`, `al dia`); `4` re-prompts the numbered species menu; welcome copy without privacy text.
+- `packages/shared/src/i18n/es-AR/privacy-notice.test.ts`: v1 notice (Ley 25.326, Municipalidad de Epuyén / Inspectoría, purpose, access / rectification / deletion), informative only, unknown version → latest known text; `completionMessages` = confirmation (animal, citizen, municipal id) + notice in one message when ≤ 1 000 chars, else notice as the next message.
+- `worker/src/features/registration/photo-completion.test.ts` (driver `worker/src/test/registration-driver.ts`): stored photo + `Listo` completes and links `{org}/{area}/{message}.jpg`; two stored photos linked; image + immediate `Listo` → "guardando la foto", then the queue alone completes through one `complete_registration` job and exactly one confirmation; only pending photo failing after `Listo` → resend copy, no animal, pending empty, `finishRequested` cleared, resend + `Listo` completes; `Listo` with no photo → "al menos una foto"; welcome without notice; confirmation followed by the notice; returning citizen with `privacy_notice_version = null` gets the org version at completion.
+
+```
+ FAIL packages/shared/src/i18n/es-AR/privacy-notice.test.ts  Cannot find module './privacy-notice'
+ Test Files  3 failed (3)
+      Tests  7 failed | 25 passed (32)
+```
+Passing already (kept as regressions): menus by number/label, invalid option, welcome copy, resend after final failure (7.7), no-photo block.
+
+## 7.9 Implement D9 + D19
+
+- **Shared**: `SessionPayload` gains `storedMedia[]` (`messageId`, `kind`, `storagePath`), `storedPhotoCount`, `finishRequested`; `animalPhotoCount` removed (Zod schema in `contracts/registration-session.ts` aligned). `animal_photos` step: `Listo` completes only when `storedPhotoCount ≥ 1` and nothing is pending; pending → `finishRequested = true` + `animal.photos_saving`; no stored and no pending animal photo → `photos_required`. New job contract `complete_registration {sessionId, orgId, areaId}`. New `i18n/es-AR/privacy-notice.ts` (`PRIVACY_NOTICES.v1`, `privacyNoticeText`, `completionMessages` with the 1 000-char single-message threshold).
+- **Worker**:
+  - `features/registration/complete-registration.ts`: pure `settleStoredMedia` / `settleFailedMedia` (pending → stored / dropped, decide `complete` vs `photos_required`) + `finishRegistration` (session `completing` → citizen upsert → `finalize_registration_completion` with `storedMedia` → confirmation + notice via `completionMessages` → session `done`).
+  - `jobs/download-media.ts`: after storage, under the session lease (`runWithSessionLock` → `claim_session_processing` / `release_session_processing` in Supabase) records the stored media; when `finishRequested` and nothing is pending enqueues `complete_registration`. Late photos after completion are linked to the animal. Final failure drops the pending entry (enqueues `complete_registration` if another photo is stored, otherwise clears `finishRequested`) and always asks to resend.
+  - `jobs/complete-registration.ts` (registered in `jobHandlers`): re-checks under the lease (session id, not completed, nothing pending, ≥ 1 stored photo) and calls `finishRegistration` — idempotent if enqueued twice.
+  - `jobs/process-inbound.ts`: the previous "photo→finish race" block (polling `messages.storage_path` from the inbound job) replaced by the shared completion path.
+  - Privacy notice version: `finalize_registration_completion` → `complete_animal_registration` already writes `citizens.privacy_notice_version` from `org_settings`; memory store mirrors it.
+- **Deviations / decisions**:
+  - Kept the existing field name `pendingMediaMessageIds` (+ `pendingMediaKinds`) instead of design's `pendingPhotoMessageIds`: it already tracks animal photos and health cards, renaming would only churn persisted session payloads.
+  - Store port: removed `completeAnimalRegistration`, `markSessionCompleted`, `getPendingAnimalIdForSession`; added `getSessionById`. The Supabase `completeAnimalRegistration` fallback was broken (missing `p_area_id`) and is now unreachable — completion only goes through `finalize_registration_completion`, which now throws on RPC error / empty result (`FINALIZE_EMPTY_RESULT`).
+  - Privacy notice v1 text lives in i18n (`PRIVACY_NOTICES.v1`); legal wording should be confirmed by the municipality (human checkpoint).
+
+```
+ Test Files  65 passed (65)   Tests  696 passed (696)
+ typecheck 0; lint 0
+```

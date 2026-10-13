@@ -28,10 +28,19 @@ export const sendOutboundJobSchema = z.object({
   mediaPath: z.string().min(1).optional(),
 });
 
+// complete_registration - finalize a session whose citizen said "Listo" while photos were saving (D9)
+export const completeRegistrationJobSchema = z.object({
+  type: z.literal("complete_registration"),
+  sessionId: z.string().uuid(),
+  orgId: z.string().uuid(),
+  areaId: z.string().uuid(),
+});
+
 export const jobPayloadSchema = z.discriminatedUnion("type", [
   processInboundJobSchema,
   downloadMediaJobSchema,
   sendOutboundJobSchema,
+  completeRegistrationJobSchema,
 ]);
 
 export type JobPayload = z.infer<typeof jobPayloadSchema>;

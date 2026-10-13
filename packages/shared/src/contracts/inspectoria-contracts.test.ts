@@ -85,9 +85,9 @@ describe("Zod contracts", () => {
     ).toBe("process_inbound");
   });
 
-  it("exposes only inbound, media and outbound job types (D17)", () => {
+  it("exposes only inbound, media, outbound and completion job types (D17, D9)", () => {
     const types = jobPayloadSchema.options.map((option) => option.shape.type.value).sort();
-    expect(types).toEqual(["download_media", "process_inbound", "send_outbound"]);
+    expect(types).toEqual(["complete_registration", "download_media", "process_inbound", "send_outbound"]);
   });
 
   it("drops interactive buttons from outbound payloads (numbered text menus only)", () => {

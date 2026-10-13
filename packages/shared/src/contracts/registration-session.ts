@@ -45,11 +45,21 @@ export const sessionPayloadSchema = z.object({
   sterilized: z.enum(["yes", "no", "unknown"]).optional(),
   rabiesStatus: z.enum(["up_to_date", "pending", "unknown"]).optional(),
   microchip: z.string().optional(),
-  animalPhotoCount: z.number().int().nonnegative().optional(),
   pendingMediaMessageIds: z.array(z.string()).optional(),
   pendingMediaKinds: z
     .record(z.enum(["animal", "health_card"]))
     .optional(),
+  storedMedia: z
+    .array(
+      z.object({
+        messageId: z.string(),
+        kind: z.enum(["animal", "health_card"]),
+        storagePath: z.string().min(1),
+      }),
+    )
+    .optional(),
+  storedPhotoCount: z.number().int().nonnegative().optional(),
+  finishRequested: z.boolean().optional(),
   completedAnimalId: z.string().uuid().optional(),
   completedMunicipalId: z.string().min(1).optional(),
 });

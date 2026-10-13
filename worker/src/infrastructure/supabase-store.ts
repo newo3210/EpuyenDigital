@@ -286,39 +286,6 @@ class SupabaseWorkerStore implements WorkerStore {
     return mapCitizen(data);
   }
 
-  async completeAnimalRegistration(params: {
-    orgId: string;
-    citizenId: string;
-    payload: SessionPayload;
-  }) {
-    if (params.payload.completedAnimalId && params.payload.completedMunicipalId) {
-      return {
-        animalId: params.payload.completedAnimalId,
-        municipalId: params.payload.completedMunicipalId,
-      };
-    }
-    const { data, error } = await this.client.rpc("complete_animal_registration", {
-      p_org_id: params.orgId,
-      p_citizen_id: params.citizenId,
-      p_name: params.payload.animalName,
-      p_species: params.payload.species,
-      p_sex: params.payload.sex,
-      p_breed_color: params.payload.breedColor,
-      p_size: params.payload.size,
-      p_age_stage: params.payload.ageStage,
-      p_sterilized: params.payload.sterilized,
-      p_rabies_status: params.payload.rabiesStatus,
-      p_microchip: params.payload.microchip ?? null,
-      p_latitude: params.payload.latitude ?? null,
-      p_longitude: params.payload.longitude ?? null,
-      // UX v2: always EPU prefix (neighborhood indexing deferred)
-      p_neighborhood: null,
-    });
-    if (error) throw error;
-    const row = Array.isArray(data) ? data[0] : data;
-    return { animalId: row.animal_id as string, municipalId: row.municipal_id as string };
-  }
-
   async finalizeRegistrationCompletion(params: {
     sessionId: string;
     citizenId: string;
@@ -340,115 +307,26 @@ class SupabaseWorkerStore implements WorkerStore {
       p_payload: params.payload,
       p_photos: photosJson,
     });
-    if (!error && data?.[0]) {
-      const row = data[0] as {
-        animal_id: string;
-        municipal_id: string;
-        already_done: boolean;
-      };
-      return {
-        animalId: row.animal_id,
-        municipalId: row.municipal_id,
-        alreadyDone: row.already_done,
-      };
-    }
-
-    // Fallback: compose older RPCs when finalize migration is absent
-    const session = await this.lockSessionById(params.sessionId);
-    if (!session) throw new Error("SESSION_NOT_FOUND");
-    if (session.payload.completedAnimalId && session.payload.completedMunicipalId) {
-      return {
-        animalId: session.payload.completedAnimalId,
-        municipalId: session.payload.completedMunicipalId,
-        alreadyDone: true,
-      };
-    }
-    const completed = await this.completeAnimalRegistration({
-      orgId: session.orgId,
-      citizenId: params.citizenId,
-      payload: params.payload,
-    });
-    for (const photo of params.photos) {
-      await this.linkAnimalPhoto({
-        orgId: session.orgId,
-        animalId: completed.animalId,
-        kind: photo.kind,
-        storagePath: photo.storagePath,
-        messageId: photo.messageId,
-      });
-    }
-    return this.markSessionCompleted({
-      sessionId: params.sessionId,
-      animalId: completed.animalId,
-      municipalId: completed.municipalId,
-      payload: params.payload,
-    });
+    if (error) throw error;
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | { animal_id: string; municipal_id: string; already_done: boolean }
+      | undefined;
+    if (!row) throw new Error("FINALIZE_EMPTY_RESULT");
+    return {
+      animalId: row.animal_id,
+      municipalId: row.municipal_id,
+      alreadyDone: row.already_done,
+    };
   }
 
-  private async lockSessionById(sessionId: string): Promise<SessionRow | null> {
-    const { data } = await this.client
+  async getSessionById(sessionId: string): Promise<SessionRow | null> {
+    const { data, error } = await this.client
       .from("registration_sessions")
       .select("*")
       .eq("id", sessionId)
       .maybeSingle();
-    if (!data) return null;
-    return mapSession(data);
-  }
-
-  async markSessionCompleted(params: {
-    sessionId: string;
-    animalId: string;
-    municipalId: string;
-    payload: SessionPayload;
-  }) {
-    const { data, error } = await this.client.rpc("mark_session_completion", {
-      p_session_id: params.sessionId,
-      p_animal_id: params.animalId,
-      p_municipal_id: params.municipalId,
-      p_payload: params.payload,
-    });
-    if (!error && data?.[0]) {
-      const row = data[0] as {
-        animal_id: string;
-        municipal_id: string;
-        already_done: boolean;
-      };
-      return {
-        animalId: row.animal_id,
-        municipalId: row.municipal_id,
-        alreadyDone: row.already_done,
-      };
-    }
-
-    // Fallback without RPC: check payload then upsert
-    const { data: session } = await this.client
-      .from("registration_sessions")
-      .select("*")
-      .eq("id", params.sessionId)
-      .maybeSingle();
-    if (!session) throw new Error("SESSION_NOT_FOUND");
-    const payload = (session.payload ?? {}) as SessionPayload;
-    if (payload.completedAnimalId) {
-      return {
-        animalId: payload.completedAnimalId,
-        municipalId: payload.completedMunicipalId ?? params.municipalId,
-        alreadyDone: true,
-      };
-    }
-    const nextPayload = {
-      ...params.payload,
-      completedAnimalId: params.animalId,
-      completedMunicipalId: params.municipalId,
-    };
-    await this.client
-      .from("registration_sessions")
-      .update({ step: "done", payload: nextPayload })
-      .eq("id", params.sessionId);
-    return {
-      animalId: params.animalId,
-      municipalId: params.municipalId,
-      alreadyDone: false,
-    };
+    if (error) throw error;
+    return data ? mapSession(data) : null;
   }
 
   async enqueueJob(orgId: string | null, payload: JobPayload) {
@@ -528,15 +406,6 @@ class SupabaseWorkerStore implements WorkerStore {
       .eq("id", messageId);
   }
 
-  async getPendingAnimalIdForSession(sessionId: string) {
-    const { data } = await this.client
-      .from("registration_sessions")
-      .select("payload")
-      .eq("id", sessionId)
-      .maybeSingle();
-    const payload = (data?.payload ?? {}) as SessionPayload;
-    return payload.completedAnimalId ?? null;
-  }
 }
 
 function mapCitizen(data: Record<string, unknown>): CitizenRow {

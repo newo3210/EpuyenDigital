@@ -8,6 +8,7 @@ import {
   type RegistrationStep,
   type SessionPayload,
 } from "@epuyen/shared";
+import { finishRegistration } from "../features/registration/complete-registration.js";
 import { renderEffect } from "../features/registration/effects.js";
 import type { JobContext } from "./types.js";
 
@@ -128,7 +129,7 @@ async function processInboundLocked(
     privacyNoticeVersion: settings.privacyNoticeVersion,
   });
 
-  let nextPayload: SessionPayload = { ...result.payload };
+  const nextPayload: SessionPayload = { ...result.payload };
   let nextStep: RegistrationStep = result.nextStep;
   let effects: OutboundEffect[] = [...result.effects];
   hydrateCitizenGeo(nextPayload, citizen);
@@ -161,133 +162,29 @@ async function processInboundLocked(
     });
   }
 
-  let completeRegistration = result.completeRegistration;
+  const expiresAt = result.expired
+    ? new Date(Date.now() + settings.ttlHours * 3600_000)
+    : session.expiresAt;
 
-  const citizenFullName =
-    nextPayload.fullName ?? citizen?.fullName ?? "";
-
-  // Short-circuit if a prior completion already stored the animal id
-  if (completeRegistration && nextPayload.completedAnimalId) {
-    nextStep = "done";
-    completeRegistration = false;
-    const confirmation = formatRegistrationMessage("registration.confirmation", {
-      animalName: nextPayload.animalName ?? "",
-      citizenFullName,
-      municipalId: nextPayload.completedMunicipalId ?? "",
+  // Completion - only reached with nothing pending; stored photos come from the session (D9)
+  if (result.completeRegistration) {
+    await finishRegistration(ctx, {
+      session: { ...session, expiresAt },
+      payload: nextPayload,
+      settings,
     });
-    await ctx.store.enqueueJob(payload.orgId, {
-      type: "send_outbound",
-      lineId: payload.lineId,
-      phone: message.phoneNormalized,
-      text: confirmation,
-    });
-  }
-
-  // Photo→finish race: do not complete until pending media have storagePath
-  if (completeRegistration) {
-    const pendingIds = nextPayload.pendingMediaMessageIds ?? [];
-    const pendingReady: { id: string; storagePath: string; kind: "animal" | "health_card" }[] =
-      [];
-    let mediaPending = false;
-    for (const messageId of pendingIds) {
-      const mediaMessage = await ctx.store.getMessage(messageId);
-      if (!mediaMessage?.storagePath) {
-        mediaPending = true;
-        break;
-      }
-      pendingReady.push({
-        id: messageId,
-        storagePath: mediaMessage.storagePath,
-        kind: nextPayload.pendingMediaKinds?.[messageId] ?? "animal",
-      });
-    }
-    if (mediaPending || pendingReady.length < 1) {
-      completeRegistration = false;
-      nextStep = "animal_photos";
-      await ctx.store.enqueueJob(payload.orgId, {
-        type: "send_outbound",
-        lineId: payload.lineId,
-        phone: message.phoneNormalized,
-        text: formatRegistrationMessage("animal.photos_saving"),
-      });
-    } else {
-      // Persist latest payload (still animal_photos/completing) then atomic finalize
-      await ctx.store.upsertSession({
-        ...session,
-        step: "completing",
-        payload: nextPayload,
-        expiresAt: session.expiresAt,
-      });
-
-      const ensuredCitizen = await ctx.store.upsertCitizenFromPayload({
-        orgId: payload.orgId,
-        phone: message.phoneNormalized,
-        payload: nextPayload,
-      });
-      nextPayload = { ...nextPayload, citizenId: ensuredCitizen.id };
-
-      const finalized = await ctx.store.finalizeRegistrationCompletion({
-        sessionId: session.id,
-        citizenId: ensuredCitizen.id,
-        payload: nextPayload,
-        photos: pendingReady.map((m) => ({
-          kind: m.kind,
-          storagePath: m.storagePath,
-          messageId: m.id,
-        })),
-      });
-
-      nextPayload = {
-        ...nextPayload,
-        completedAnimalId: finalized.animalId,
-        completedMunicipalId: finalized.municipalId,
-      };
-      nextStep = "done";
-
-      const confirmation = formatRegistrationMessage("registration.confirmation", {
-        animalName: nextPayload.animalName ?? "",
-        citizenFullName: nextPayload.fullName ?? ensuredCitizen.fullName ?? "",
-        municipalId: finalized.municipalId,
-      });
-      await ctx.store.enqueueJob(payload.orgId, {
-        type: "send_outbound",
-        lineId: payload.lineId,
-        phone: message.phoneNormalized,
-        text: confirmation,
-      });
-
-      await ctx.store.upsertSession({
-        ...session,
-        step: "done",
-        payload: nextPayload,
-        expiresAt: result.expired
-          ? new Date(Date.now() + settings.ttlHours * 3600_000)
-          : session.expiresAt,
-      });
-      return;
-    }
+    return;
   }
 
   await ctx.store.upsertSession({
     ...session,
     step: nextStep,
     payload: nextPayload,
-    expiresAt: result.expired
-      ? new Date(Date.now() + settings.ttlHours * 3600_000)
-      : session.expiresAt,
+    expiresAt,
   });
 
-  if (!completeRegistration) {
-    for (const effect of effects) {
-      // Skip completing noise when we overrode to photos_saving
-      if (
-        nextStep === "animal_photos" &&
-        effect.messageKey === "registration.completing"
-      ) {
-        continue;
-      }
-      await enqueueEffect(ctx, payload, message.phoneNormalized, effect);
-    }
+  for (const effect of effects) {
+    await enqueueEffect(ctx, payload, message.phoneNormalized, effect);
   }
 }
 

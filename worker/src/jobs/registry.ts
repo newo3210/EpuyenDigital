@@ -1,4 +1,5 @@
 import type { JobPayload } from "@epuyen/shared";
+import { handleCompleteRegistration } from "./complete-registration.js";
 import { handleDownloadMedia, handleDownloadMediaFinalFailure } from "./download-media.js";
 import { handleProcessInbound } from "./process-inbound.js";
 import { handleSendOutbound } from "./send-outbound.js";
@@ -10,6 +11,7 @@ export const jobHandlers: Record<JobPayload["type"], JobHandler> = {
   process_inbound: handleProcessInbound,
   download_media: handleDownloadMedia,
   send_outbound: handleSendOutbound,
+  complete_registration: handleCompleteRegistration,
 };
 
 // Final-failure registry - optional citizen-facing recovery per job_type

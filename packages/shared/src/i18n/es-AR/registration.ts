@@ -32,7 +32,7 @@ export const registrationMessages = {
   "returning.confirm_citizen":
     "Escribí *OK* para confirmar tus datos actuales y continuar con el registro de la mascota. (En este MVP no se aceptan correcciones por texto; si necesitás cambiar datos, contactá a Inspectoría.)",
   "animal.photos_saving":
-    "Estamos guardando la foto… esperá un momento y respondé *Listo* cuando quieras terminar.",
+    "Estamos guardando la foto… En cuanto termine completamos el registro, no hace falta que escribas nada más.",
   "animal.ask_name": "¿Cómo se llama tu mascota?",
   "animal.ask_name_again": "Indicá el nombre de la mascota, por favor.",
   "animal.ask_species": `¿Qué especie es?\n${SPECIES_MENU_LINES.join("\n")}`,

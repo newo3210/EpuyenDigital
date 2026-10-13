@@ -157,8 +157,9 @@ describe("job handlers", () => {
     expect(store.jobs[0]?.status).toBe("pending");
   });
 
-  it("registers only inbound, media and outbound job handlers (D17)", () => {
+  it("registers only inbound, media, outbound and completion job handlers (D17, D9)", () => {
     expect(Object.keys(jobHandlers).sort()).toEqual([
+      "complete_registration",
       "download_media",
       "process_inbound",
       "send_outbound",

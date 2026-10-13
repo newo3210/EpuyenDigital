@@ -15,6 +15,7 @@ export * from './registration/steps';
 export * from './registration/menus';
 export * from './registration/state-machine';
 export * from './i18n/es-AR/registration';
+export * from './i18n/es-AR/privacy-notice';
 
 // Media - image sniffing and storage limits for inbound photos.
 export * from './media/sniff-image';

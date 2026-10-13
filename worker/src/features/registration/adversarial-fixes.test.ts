@@ -317,13 +317,14 @@ describe("adversarial fixes", () => {
     await drain(ctx);
 
     const session = [...store.sessions.values()][0]!;
+    expect(session.payload.storedMedia?.map((m) => m.messageId)).toEqual([photoId]);
     // Simulate crash after marking completing and before finalize
     session.step = "completing";
     session.payload = {
       ...session.payload,
-      pendingMediaMessageIds: [photoId],
-      pendingMediaKinds: { [photoId]: "animal" },
-      animalPhotoCount: 1,
+      pendingMediaMessageIds: [],
+      pendingMediaKinds: {},
+      storedPhotoCount: 1,
     };
     delete session.payload.completedAnimalId;
     delete session.payload.completedMunicipalId;

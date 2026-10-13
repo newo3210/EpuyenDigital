@@ -78,24 +78,7 @@ export type WorkerStore = {
     phone: string;
     payload: SessionPayload;
   }): Promise<CitizenRow>;
-  completeAnimalRegistration(params: {
-    orgId: string;
-    citizenId: string;
-    payload: SessionPayload;
-  }): Promise<CompleteAnimalResult>;
-  /**
-   * Persist completedAnimalId on session; returns prior id if already set (idempotent).
-   */
-  markSessionCompleted(params: {
-    sessionId: string;
-    animalId: string;
-    municipalId: string;
-    payload: SessionPayload;
-  }): Promise<CompleteAnimalResult & { alreadyDone: boolean }>;
-  /**
-   * Atomic completion: lock session, insert animal once, link photos, mark done.
-   * Preferred over completeAnimalRegistration + markSessionCompleted + link loops.
-   */
+  /** Atomic completion (SQL `finalize_registration_completion`): animal once, photos linked, session done. */
   finalizeRegistrationCompletion(params: {
     sessionId: string;
     citizenId: string;
@@ -130,5 +113,6 @@ export type WorkerStore = {
     messageId?: string;
   }): Promise<void>;
   updateMessageStorage(messageId: string, storagePath: string): Promise<void>;
-  getPendingAnimalIdForSession(sessionId: string): Promise<string | null>;
+  /** Unlocked read used to find the line/phone before taking the session lock. */
+  getSessionById(sessionId: string): Promise<SessionRow | null>;
 };

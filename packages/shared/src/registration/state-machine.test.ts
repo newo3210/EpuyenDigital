@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatRegistrationMessage, type RegistrationMessageKey } from "../i18n/es-AR/registration";
 import { applyRegistrationTransition, startRegistrationSession } from "./state-machine";
 
 describe("startRegistrationSession", () => {
@@ -127,7 +128,7 @@ describe("applyRegistrationTransition", () => {
   it("resumes completing without animal id (crash recovery)", () => {
     const r = applyRegistrationTransition({
       step: "completing",
-      payload: { animalName: "Luna", animalPhotoCount: 1 },
+      payload: { animalName: "Luna", storedPhotoCount: 1 },
       kind: "text",
       text: "hola",
       isReturningCitizen: false,
@@ -136,10 +137,10 @@ describe("applyRegistrationTransition", () => {
     expect(r.nextStep).toBe("completing");
   });
 
-  it("blocks finish without photos then completes with multi-photo + Listo", () => {
+  it("blocks finish without photos then completes after two stored photos + Listo", () => {
     const blocked = applyRegistrationTransition({
       step: "animal_photos",
-      payload: { animalPhotoCount: 0 },
+      payload: { storedPhotoCount: 0 },
       kind: "text",
       text: "listo",
       isReturningCitizen: false,
@@ -147,25 +148,18 @@ describe("applyRegistrationTransition", () => {
     expect(blocked.completeRegistration).toBe(false);
     expect(blocked.effects[0]?.messageKey).toBe("animal.photos_required");
 
-    const first = applyRegistrationTransition({
+    const ack = applyRegistrationTransition({
       step: "animal_photos",
-      payload: { animalPhotoCount: 0 },
+      payload: {},
       kind: "image",
       isReturningCitizen: false,
     });
-    expect(first.payload.animalPhotoCount).toBe(1);
-
-    const second = applyRegistrationTransition({
-      step: "animal_photos",
-      payload: first.payload,
-      kind: "image",
-      isReturningCitizen: false,
-    });
-    expect(second.payload.animalPhotoCount).toBe(2);
+    expect(ack.nextStep).toBe("animal_photos");
+    expect(ack.effects[0]?.messageKey).toBe("animal.photo_ack");
 
     const done = applyRegistrationTransition({
       step: "animal_photos",
-      payload: second.payload,
+      payload: { storedPhotoCount: 2, pendingMediaMessageIds: [] },
       kind: "text",
       text: "Listo",
       isReturningCitizen: false,
@@ -174,10 +168,10 @@ describe("applyRegistrationTransition", () => {
     expect(done.nextStep).toBe("completing");
   });
 
-  it("completes photos on any non-image text after ≥1 photo", () => {
+  it("completes photos on any non-image text after ≥1 stored photo", () => {
     const done = applyRegistrationTransition({
       step: "animal_photos",
-      payload: { animalPhotoCount: 1 },
+      payload: { storedPhotoCount: 1 },
       kind: "text",
       text: "gracias",
       isReturningCitizen: false,
@@ -251,5 +245,98 @@ describe("applyRegistrationTransition", () => {
       isReturningCitizen: true,
     });
     expect(ok.nextStep).toBe("animal_name");
+  });
+});
+
+// D9 - finishing while photos are still being stored.
+describe("photo completion (D9)", () => {
+  const pendingId = "00000000-0000-4000-8000-0000000000f1";
+
+  it("Listo with a pending photo replies saving and flags finishRequested", () => {
+    const r = applyRegistrationTransition({
+      step: "animal_photos",
+      payload: {
+        storedPhotoCount: 0,
+        pendingMediaMessageIds: [pendingId],
+        pendingMediaKinds: { [pendingId]: "animal" },
+      },
+      kind: "text",
+      text: "Listo",
+      isReturningCitizen: false,
+    });
+    expect(r.completeRegistration).toBe(false);
+    expect(r.nextStep).toBe("animal_photos");
+    expect(r.payload.finishRequested).toBe(true);
+    expect(r.effects.map((e) => e.messageKey)).toEqual(["animal.photos_saving"]);
+  });
+
+  it("Listo with stored photos but another still pending waits too", () => {
+    const r = applyRegistrationTransition({
+      step: "animal_photos",
+      payload: {
+        storedPhotoCount: 1,
+        pendingMediaMessageIds: [pendingId],
+        pendingMediaKinds: { [pendingId]: "animal" },
+      },
+      kind: "text",
+      text: "ok",
+      isReturningCitizen: false,
+    });
+    expect(r.completeRegistration).toBe(false);
+    expect(r.payload.finishRequested).toBe(true);
+  });
+
+  it("Listo with only a pending health card and no animal photo asks for a photo", () => {
+    const r = applyRegistrationTransition({
+      step: "animal_photos",
+      payload: {
+        storedPhotoCount: 0,
+        pendingMediaMessageIds: [pendingId],
+        pendingMediaKinds: { [pendingId]: "health_card" },
+      },
+      kind: "text",
+      text: "listo",
+      isReturningCitizen: false,
+    });
+    expect(r.completeRegistration).toBe(false);
+    expect(r.payload.finishRequested).toBeUndefined();
+    expect(r.effects[0]?.messageKey).toBe("animal.photos_required");
+  });
+});
+
+// Menus - number or label, accent/case-insensitive; invalid option repeats the numbered menu.
+describe("numbered menus in the flow", () => {
+  it.each([
+    ["species", "2", "species", "cat"],
+    ["species", "PERRO", "species", "dog"],
+    ["size", "pequeno", "size", "small"],
+    ["sterilized", "NO SE", "sterilized", "unknown"],
+    ["rabies_status", "al dia", "rabiesStatus", "up_to_date"],
+  ] as const)("step %s accepts %j", (step, text, field, value) => {
+    const r = applyRegistrationTransition({ step, payload: {}, kind: "text", text, isReturningCitizen: false });
+    expect(r.payload[field]).toBe(value);
+    expect(r.nextStep).not.toBe(step);
+  });
+
+  it("re-prompts the species menu on an invalid option", () => {
+    const r = applyRegistrationTransition({
+      step: "species",
+      payload: {},
+      kind: "text",
+      text: "4",
+      isReturningCitizen: false,
+    });
+    expect(r.nextStep).toBe("species");
+    expect(r.effects[0]?.messageKey).toBe("animal.ask_species_again");
+    expect(formatRegistrationMessage("animal.ask_species_again")).toContain("1. Perro\n2. Gato\n3. Otro");
+  });
+});
+
+// D19 - no privacy text at the start.
+describe("welcome copy (D19)", () => {
+  it("welcome contains no privacy notice", () => {
+    const s = startRegistrationSession({ isReturningCitizen: false });
+    const text = s.effects.map((e) => formatRegistrationMessage(e.messageKey as RegistrationMessageKey)).join("\n");
+    expect(text).not.toMatch(/privacidad|25\.326|datos personales/i);
   });
 });
