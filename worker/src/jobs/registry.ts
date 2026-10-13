@@ -1,5 +1,4 @@
 import type { JobPayload } from "@epuyen/shared";
-import { handleAnalyzeTraits } from "./analyze-traits.js";
 import { handleDownloadMedia } from "./download-media.js";
 import { handleProcessInbound } from "./process-inbound.js";
 import { handleSendOutbound } from "./send-outbound.js";
@@ -11,7 +10,6 @@ export const jobHandlers: Record<JobPayload["type"], JobHandler> = {
   process_inbound: handleProcessInbound,
   download_media: handleDownloadMedia,
   send_outbound: handleSendOutbound,
-  analyze_traits: handleAnalyzeTraits,
 };
 
 // dispatchJob - route payload to handler

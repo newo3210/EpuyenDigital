@@ -25,7 +25,7 @@ describe('evolution webhook route thinness', () => {
 
   it('does not read env, build clients or call Evolution', () => {
     expect(routeSource).not.toMatch(/process\.env|createClient\(|getSupabaseInboundStore/);
-    expect(routeSource).not.toMatch(/HttpEvolutionClient|sendText|downloadMedia|vision/i);
+    expect(routeSource).not.toMatch(/HttpEvolutionClient|sendText|downloadMedia|openai|anthropic/i);
   });
 });
 

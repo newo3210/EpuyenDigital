@@ -119,8 +119,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output in `reports/2026-10-13-step-7-worker.md` — `Tests 12 failed (12)`
 - [x] 7.2 Implement worker env + fail-closed boot + scripts `worker:dev` / `worker:start` (`--env-file=worker/.env.local`) + `worker/.env.example`
   - Evidence: tests green; run without file exits 1 naming variables (output in report) — 12/12; boot prints the 4 names, exit 1
-- [ ] 7.3 Remove the vision feature (D17): delete `analyze-traits.ts`, vision client + tests, `vision-traits.ts`, job type, enqueue after completion, i18n traits copy; adapt flow tests
-  - Evidence: `rg -n "analyze_traits|vision|traits" worker packages apps -g '!**/archive/**'` returns nothing; tests green
+- [x] 7.3 Remove the vision feature (D17): delete `analyze-traits.ts`, vision client + tests, `vision-traits.ts`, job type, enqueue after completion, i18n traits copy; adapt flow tests
+  - Evidence: `rg -n "analyze_traits|vision|traits" worker packages apps -g '!**/archive/**'` returns nothing; tests green — rg (also excluding `.next`/`node_modules`/tsbuildinfo) exit 1 with no matches; vitest 58 files / 616 passed; typecheck + lint 0; see `reports/2026-10-13-step-7-worker.md` §7.3
 - [ ] 7.4 Failing Evolution client tests (fixtures from 6.1): `downloadMedia` uses `getBase64FromMediaMessage` with key + content, never the CDN URL; `sendText` never calls `sendButtons`; Zod response parsing; connection state mapping incl. network error → `unknown`
   - Evidence: failing output
 - [ ] 7.5 Implement client + `evolution/schemas.ts`; drop `buttons` from `send_outbound`; numbered-text menus

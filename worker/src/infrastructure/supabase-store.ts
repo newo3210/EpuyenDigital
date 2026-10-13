@@ -524,36 +524,6 @@ class SupabaseWorkerStore implements WorkerStore {
       .eq("id", messageId);
   }
 
-  async listAnimalPhotoPaths(animalId: string) {
-    const { data } = await this.client
-      .from("animal_photos")
-      .select("storage_path")
-      .eq("animal_id", animalId)
-      .eq("kind", "animal");
-    return (data ?? []).map((r) => ({ path: r.storage_path as string }));
-  }
-
-  async readStorage(path: string) {
-    const { data, error } = await this.client.storage.from("animal-media").download(path);
-    if (error || !data) throw error ?? new Error("STORAGE_NOT_FOUND");
-    const bytes = new Uint8Array(await data.arrayBuffer());
-    return { bytes, mime: data.type || "application/octet-stream" };
-  }
-
-  async updateAnimalTraits(params: {
-    animalId: string;
-    traits: unknown;
-    status: "ready" | "pending_manual";
-  }) {
-    await this.client
-      .from("animals")
-      .update({
-        distinctive_traits: params.traits,
-        traits_status: params.status,
-      })
-      .eq("id", params.animalId);
-  }
-
   async getPendingAnimalIdForSession(sessionId: string) {
     const { data } = await this.client
       .from("registration_sessions")

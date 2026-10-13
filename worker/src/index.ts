@@ -2,7 +2,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadWorkerEnvOrExit } from "./infrastructure/env.js";
 import { HttpEvolutionClient } from "./infrastructure/evolution/client.js";
-import { MemoryVisionClient } from "./infrastructure/llm/vision-client.js";
 import { createSupabaseWorkerStore } from "./infrastructure/supabase-store.js";
 import { runWorkerLoop } from "./jobs/consumer.js";
 import type { JobContext } from "./jobs/types.js";
@@ -24,7 +23,6 @@ async function main() {
   const ctx: JobContext = {
     store,
     evolution,
-    vision: new MemoryVisionClient(() => ({ summary: "pending", colors: [], markings: [], notableFeatures: [] })),
     petRegistryEnabled: env.PET_REGISTRY_BOT_ENABLED,
     defaultSendMode: "dry_run",
     defaultAllowlist: [],

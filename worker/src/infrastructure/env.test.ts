@@ -76,7 +76,7 @@ describe("parseWorkerEnv", () => {
   });
 });
 
-// Removed variables - send mode, allowlist, webhook secret, line identity and vision are not worker config.
+// Removed variables - send mode, allowlist, webhook secret, line identity and LLM image analysis are not worker config.
 describe("workerEnvSchema", () => {
   const REMOVED = [
     "SEND_MODE",

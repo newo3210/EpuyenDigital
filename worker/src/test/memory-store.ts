@@ -40,8 +40,6 @@ export class MemoryWorkerStore implements WorkerStore {
     name: string;
     municipalId: string;
     status: string;
-    traitsStatus: string;
-    distinctiveTraits: unknown;
     species: string;
     latitude: number | null;
     longitude: number | null;
@@ -224,8 +222,6 @@ export class MemoryWorkerStore implements WorkerStore {
       name: params.payload.animalName ?? "?",
       municipalId,
       status: "active",
-      traitsStatus: "pending",
-      distinctiveTraits: null,
       species: params.payload.species ?? "other",
       latitude: params.payload.latitude ?? null,
       longitude: params.payload.longitude ?? null,
@@ -362,32 +358,6 @@ export class MemoryWorkerStore implements WorkerStore {
   async updateMessageStorage(messageId: string, storagePath: string) {
     const msg = this.messages.get(messageId);
     if (msg) msg.storagePath = storagePath;
-  }
-
-  async listAnimalPhotoPaths(animalId: string) {
-    return this.photos
-      .filter((p) => p.animalId === animalId && p.kind === "animal")
-      .map((p) => {
-        const file = this.storage.get(p.storagePath);
-        return { path: p.storagePath, mime: file?.mime };
-      });
-  }
-
-  async readStorage(path: string) {
-    const hit = this.storage.get(path);
-    if (!hit) throw new Error("STORAGE_NOT_FOUND");
-    return hit;
-  }
-
-  async updateAnimalTraits(params: {
-    animalId: string;
-    traits: unknown;
-    status: "ready" | "pending_manual";
-  }) {
-    const animal = this.animals.find((a) => a.id === params.animalId);
-    if (!animal) return;
-    animal.distinctiveTraits = params.traits;
-    animal.traitsStatus = params.status;
   }
 
   async getPendingAnimalIdForSession(sessionId: string) {

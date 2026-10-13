@@ -244,14 +244,6 @@ async function processInboundLocked(
       };
       nextStep = "done";
 
-      if (!finalized.alreadyDone) {
-        await ctx.store.enqueueJob(payload.orgId, {
-          type: "analyze_traits",
-          animalId: finalized.animalId,
-          orgId: payload.orgId,
-        });
-      }
-
       const confirmation = formatRegistrationMessage("registration.confirmation", {
         animalName: nextPayload.animalName ?? "",
         citizenFullName: nextPayload.fullName ?? ensuredCitizen.fullName ?? "",

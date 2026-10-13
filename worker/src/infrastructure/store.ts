@@ -1,9 +1,4 @@
-import type {
-  JobPayload,
-  RegistrationStep,
-  SessionPayload,
-  VisionTraits,
-} from "@epuyen/shared";
+import type { JobPayload, RegistrationStep, SessionPayload } from "@epuyen/shared";
 
 // Worker store - persistence ports for registration jobs
 
@@ -131,12 +126,5 @@ export type WorkerStore = {
     messageId?: string;
   }): Promise<void>;
   updateMessageStorage(messageId: string, storagePath: string): Promise<void>;
-  listAnimalPhotoPaths(animalId: string): Promise<{ path: string; mime?: string }[]>;
-  readStorage(path: string): Promise<{ bytes: Uint8Array; mime: string }>;
-  updateAnimalTraits(params: {
-    animalId: string;
-    traits: VisionTraits | null;
-    status: "ready" | "pending_manual";
-  }): Promise<void>;
   getPendingAnimalIdForSession(sessionId: string): Promise<string | null>;
 };

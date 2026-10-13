@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MemoryEvolutionClient } from "../../test/memory-evolution-client.js";
 import { MemoryWorkerStore } from "../../test/memory-store.js";
-import { MemoryVisionClient } from "../../infrastructure/llm/vision-client.js";
 import { processOneJob } from "../../jobs/consumer.js";
 import type { JobContext } from "../../jobs/types.js";
 
@@ -63,12 +62,6 @@ function makeCtx(store: MemoryWorkerStore): JobContext {
   return {
     store,
     evolution,
-    vision: new MemoryVisionClient(() => ({
-      summary: "ok",
-      colors: ["negro"],
-      markings: [],
-      notableFeatures: [],
-    })),
     petRegistryEnabled: true,
     defaultSendMode: "dry_run",
     defaultAllowlist: ["5492944216586"],

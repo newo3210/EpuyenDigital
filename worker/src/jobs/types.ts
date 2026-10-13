@@ -1,13 +1,11 @@
 import type { JobPayload } from "@epuyen/shared";
 import type { EvolutionClient } from "../infrastructure/evolution/client.js";
-import type { VisionClient } from "../infrastructure/llm/vision-client.js";
 import type { WorkerStore } from "../infrastructure/store.js";
 
 // Job context - dependencies injected into handlers
 export type JobContext = {
   store: WorkerStore;
   evolution: EvolutionClient;
-  vision: VisionClient;
   petRegistryEnabled: boolean;
   defaultSendMode: "dry_run" | "allowlist" | "production";
   defaultAllowlist: string[];

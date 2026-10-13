@@ -5,7 +5,6 @@ import { evolutionWebhookSchema } from "./evolution-webhook";
 import { jobPayloadSchema } from "./jobs";
 import { outboundTextSchema } from "./outbound";
 import { registrationSessionSchema } from "./registration-session";
-import { visionTraitsSchema } from "./vision-traits";
 
 describe("Zod contracts", () => {
   it("accepts normalized webhook", () => {
@@ -67,16 +66,7 @@ describe("Zod contracts", () => {
     ).toBe("unknown");
   });
 
-  it("validates vision traits and outbound/job payloads", () => {
-    expect(
-      visionTraitsSchema.parse({
-        summary: "Perro negro",
-        colors: ["negro"],
-        markings: [],
-        notableFeatures: ["orejas caídas"],
-      }).summary,
-    ).toBe("Perro negro");
-
+  it("validates outbound and job payloads", () => {
     expect(
       outboundTextSchema.parse({
         phone: "5492944216586",
@@ -93,6 +83,11 @@ describe("Zod contracts", () => {
         orgId: "00000000-0000-4000-8000-000000000001",
       }).type,
     ).toBe("process_inbound");
+  });
+
+  it("exposes only inbound, media and outbound job types (D17)", () => {
+    const types = jobPayloadSchema.options.map((option) => option.shape.type.value).sort();
+    expect(types).toEqual(["download_media", "process_inbound", "send_outbound"]);
   });
 
   it("rejects horse species", () => {

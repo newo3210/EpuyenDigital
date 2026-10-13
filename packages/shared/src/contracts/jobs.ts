@@ -31,17 +31,10 @@ export const sendOutboundJobSchema = z.object({
   mediaPath: z.string().min(1).optional(),
 });
 
-export const analyzeTraitsJobSchema = z.object({
-  type: z.literal("analyze_traits"),
-  animalId: z.string().uuid(),
-  orgId: z.string().uuid(),
-});
-
 export const jobPayloadSchema = z.discriminatedUnion("type", [
   processInboundJobSchema,
   downloadMediaJobSchema,
   sendOutboundJobSchema,
-  analyzeTraitsJobSchema,
 ]);
 
 export type JobPayload = z.infer<typeof jobPayloadSchema>;

@@ -1,24 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { MemoryEvolutionClient } from "../test/memory-evolution-client.js";
 import { MemoryWorkerStore } from "../test/memory-store.js";
-import { MemoryVisionClient } from "../infrastructure/llm/vision-client.js";
 import { processOneJob } from "./consumer.js";
+import { jobHandlers } from "./registry.js";
 import type { JobContext } from "./types.js";
 
 function makeCtx(
   store: MemoryWorkerStore,
   evolution = new MemoryEvolutionClient(),
-  vision: MemoryVisionClient = new MemoryVisionClient(() => ({
-    summary: "ok",
-    colors: ["negro"],
-    markings: [],
-    notableFeatures: [],
-  })),
 ): JobContext {
   return {
     store,
     evolution,
-    vision,
     petRegistryEnabled: true,
     defaultSendMode: "dry_run",
     defaultAllowlist: ["5492944216586"],
@@ -163,82 +156,11 @@ describe("job handlers", () => {
     expect(store.jobs[0]?.status).toBe("pending");
   });
 
-  it("analyze_traits success and failure", async () => {
-    const store = new MemoryWorkerStore();
-    const animal = await store.completeAnimalRegistration({
-      orgId: store.line.orgId,
-      citizenId: crypto.randomUUID(),
-      payload: {
-        animalName: "Luna",
-        species: "dog",
-        sex: "female",
-        breedColor: "negra",
-        size: "medium",
-        ageStage: "adulto",
-        sterilized: "yes",
-        rabiesStatus: "up_to_date",
-        neighborhood: "Centro",
-      },
-    });
-    await store.saveMedia({
-      orgId: store.line.orgId,
-      path: "p1",
-      bytes: new Uint8Array([9]),
-      mime: "image/jpeg",
-    });
-    await store.linkAnimalPhoto({
-      orgId: store.line.orgId,
-      animalId: animal.animalId,
-      kind: "animal",
-      storagePath: "p1",
-    });
-
-    const okVision = new MemoryVisionClient(() => ({
-      summary: "Perro negro",
-      colors: ["negro"],
-      markings: [],
-      notableFeatures: ["mancha blanca"],
-    }));
-    const ctxOk = makeCtx(store, new MemoryEvolutionClient(), okVision);
-    await store.enqueueJob(store.line.orgId, {
-      type: "analyze_traits",
-      animalId: animal.animalId,
-      orgId: store.line.orgId,
-    });
-    await drain(ctxOk);
-    expect(store.animals[0]?.traitsStatus).toBe("ready");
-
-    const animal2 = await store.completeAnimalRegistration({
-      orgId: store.line.orgId,
-      citizenId: crypto.randomUUID(),
-      payload: {
-        animalName: "Michi",
-        species: "cat",
-        sex: "male",
-        breedColor: "naranja",
-        size: "small",
-        ageStage: "cachorro",
-        sterilized: "no",
-        rabiesStatus: "pending",
-      },
-    });
-    await store.linkAnimalPhoto({
-      orgId: store.line.orgId,
-      animalId: animal2.animalId,
-      kind: "animal",
-      storagePath: "p1",
-    });
-    const badVision = new MemoryVisionClient(() => {
-      throw new Error("boom");
-    });
-    const ctxBad = makeCtx(store, new MemoryEvolutionClient(), badVision);
-    await store.enqueueJob(store.line.orgId, {
-      type: "analyze_traits",
-      animalId: animal2.animalId,
-      orgId: store.line.orgId,
-    });
-    await drain(ctxBad);
-    expect(store.animals[1]?.traitsStatus).toBe("pending_manual");
-    expect(store.animals[1]?.status).toBe("active");
+  it("registers only inbound, media and outbound job handlers (D17)", () => {
+    expect(Object.keys(jobHandlers).sort()).toEqual([
+      "download_media",
+      "process_inbound",
+      "send_outbound",
+    ]);
   });
 });
