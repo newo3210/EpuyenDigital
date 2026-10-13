@@ -27,18 +27,18 @@ export function LoginForm({ next, notice }: LoginFormProps) {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } });
+  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { identifier: '', password: '' } });
 
   // Submit handler - only valid input reaches the server action.
   const onValid = (values: LoginInput) => {
     const formData = new FormData();
-    formData.set('email', values.email);
+    formData.set('identifier', values.identifier);
     formData.set('password', values.password);
     if (next) formData.set('next', next);
     startTransition(() => formAction(formData));
   };
 
-  const emailError = errors.email?.message ?? state.fieldErrors?.email;
+  const identifierError = errors.identifier?.message ?? state.fieldErrors?.identifier;
   const passwordError = errors.password?.message ?? state.fieldErrors?.password;
 
   // Native action - pre-hydration submits POST to the server action, so credentials never land in a URL.
@@ -58,23 +58,25 @@ export function LoginForm({ next, notice }: LoginFormProps) {
         </p>
       )}
 
-      {/* Credentials - labelled inputs with described field errors. */}
+      {/* Credentials - username ("Usuario") and password, labelled with described field errors. */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="login-email" className="text-sm font-medium">
-          {copy.emailLabel}
+        <label htmlFor="login-identifier" className="text-sm font-medium">
+          {copy.identifierLabel}
         </label>
         <input
-          id="login-email"
-          type="email"
-          autoComplete="email"
-          aria-invalid={emailError ? true : undefined}
-          aria-describedby={emailError ? 'login-email-error' : undefined}
+          id="login-identifier"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-invalid={identifierError ? true : undefined}
+          aria-describedby={identifierError ? 'login-identifier-error' : undefined}
           className={inputClasses}
-          {...register('email')}
+          {...register('identifier')}
         />
-        {emailError && (
-          <p id="login-email-error" className="text-sm text-danger">
-            {emailError}
+        {identifierError && (
+          <p id="login-identifier-error" className="text-sm text-danger">
+            {identifierError}
           </p>
         )}
       </div>

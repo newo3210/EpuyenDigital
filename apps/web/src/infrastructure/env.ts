@@ -1,3 +1,4 @@
+import { ORG_SLUG_PATTERN } from '@epuyen/shared';
 import { z, type ZodTypeAny } from 'zod';
 
 // Raw env input - process.env or any plain record of optional strings.
@@ -12,10 +13,18 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: requiredString,
 });
 
-// Server env schema - public variables plus server-only secrets.
+// Auth env schema - org slug used to map usernames to synthetic auth emails (D16).
+const authEnvSchema = z.object({
+  AUTH_ORG_SLUG: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().trim().regex(ORG_SLUG_PATTERN).default('epuyen'),
+  ),
+});
+
+// Server env schema - public variables plus server-only secrets and the auth org slug.
 const serverEnvSchema = publicEnvSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: requiredString,
-});
+}).merge(authEnvSchema);
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -62,5 +71,11 @@ export function readServerEnv(): ServerEnv {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    AUTH_ORG_SLUG: process.env.AUTH_ORG_SLUG,
   });
+}
+
+// readAuthOrgSlug - login needs only the slug, never the service role key.
+export function readAuthOrgSlug(): string {
+  return parseEnv(authEnvSchema, { AUTH_ORG_SLUG: process.env.AUTH_ORG_SLUG }).AUTH_ORG_SLUG;
 }

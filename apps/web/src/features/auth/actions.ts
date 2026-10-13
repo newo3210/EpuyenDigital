@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import type { LoginField } from '@/contracts/auth';
 import { passwordSignIn, signOutSession } from '@/infrastructure/auth/session';
+import { readAuthOrgSlug } from '@/infrastructure/env';
 import { createServerSupabase } from '@/infrastructure/supabase/server';
 import { safeNext } from './safe-next';
 import { signIn } from './sign-in';
@@ -24,8 +25,11 @@ const formText = (formData: FormData, key: string) => {
 export async function signInAction(_previous: LoginFormState, formData: FormData): Promise<LoginFormState> {
   const supabase = await createServerSupabase();
   const result = await signIn(
-    { email: formText(formData, 'email'), password: formText(formData, 'password') },
-    { signInWithPassword: (credentials) => passwordSignIn(supabase, credentials) },
+    { identifier: formText(formData, 'identifier'), password: formText(formData, 'password') },
+    {
+      signInWithPassword: (credentials) => passwordSignIn(supabase, credentials),
+      orgSlug: readAuthOrgSlug(),
+    },
   );
 
   if (result.status === 'invalid') return { fieldErrors: result.fieldErrors };

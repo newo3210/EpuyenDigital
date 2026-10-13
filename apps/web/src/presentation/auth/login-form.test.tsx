@@ -13,15 +13,34 @@ vi.mock('@/features/auth/actions', () => ({ signInAction }));
 const copy = esAR.auth;
 
 // Form helpers - fill fields by their accessible labels and submit.
-async function fillAndSubmit(values: { email?: string; password?: string }) {
+async function fillAndSubmit(values: { identifier?: string; password?: string }) {
   const user = userEvent.setup();
-  if (values.email) await user.type(screen.getByLabelText(copy.login.emailLabel), values.email);
+  if (values.identifier) await user.type(screen.getByLabelText('Usuario'), values.identifier);
   if (values.password) await user.type(screen.getByLabelText(copy.login.passwordLabel), values.password);
   await user.click(screen.getByRole('button', { name: copy.login.submit }));
 }
 
 beforeEach(() => {
   signInAction.mockClear();
+});
+
+// Fields - a single "Usuario" text field and the password; no email or reset link shown (D16).
+describe('LoginForm - fields', () => {
+  it('shows a Usuario text field for usernames and no email field', () => {
+    render(<LoginForm />);
+
+    const identifier = screen.getByLabelText('Usuario');
+    expect(identifier).toHaveAttribute('type', 'text');
+    expect(identifier).toHaveAttribute('autocomplete', 'username');
+    expect(identifier).toHaveAttribute('autocapitalize', 'none');
+    expect(screen.queryByLabelText(/email/i)).toBeNull();
+  });
+
+  it('offers no password reset link', () => {
+    render(<LoginForm />);
+
+    expect(screen.queryByText(/olvid/i)).toBeNull();
+  });
 });
 
 // Client validation - field errors are announced and no request is sent.
@@ -31,16 +50,25 @@ describe('LoginForm - validation', () => {
 
     await fillAndSubmit({});
 
-    expect(await screen.findByText(copy.errors.invalidEmail)).toBeInTheDocument();
+    expect(await screen.findByText(copy.errors.usernameRequired)).toBeInTheDocument();
     expect(screen.getByText(copy.errors.passwordRequired)).toBeInTheDocument();
-    expect(screen.getByLabelText(copy.login.emailLabel)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Usuario')).toHaveAttribute('aria-invalid', 'true');
     expect(signInAction).not.toHaveBeenCalled();
   });
 
-  it('flags a malformed email', async () => {
+  it('flags a username outside the pattern', async () => {
     render(<LoginForm />);
 
-    await fillAndSubmit({ email: 'ana@', password: 'secret-123' });
+    await fillAndSubmit({ identifier: 'juan perez', password: 'secret-123' });
+
+    expect(await screen.findByText(copy.errors.invalidUsername)).toBeInTheDocument();
+    expect(signInAction).not.toHaveBeenCalled();
+  });
+
+  it('flags a malformed email typed in the Usuario field', async () => {
+    render(<LoginForm />);
+
+    await fillAndSubmit({ identifier: 'ana@', password: 'secret-123' });
 
     expect(await screen.findByText(copy.errors.invalidEmail)).toBeInTheDocument();
     expect(signInAction).not.toHaveBeenCalled();
@@ -49,14 +77,14 @@ describe('LoginForm - validation', () => {
 
 // Submission - valid input reaches the server action with the safe next target.
 describe('LoginForm - submit', () => {
-  it('sends email, password and next to the server action', async () => {
+  it('sends the normalized username, password and next to the server action', async () => {
     render(<LoginForm next="/support/errors" />);
 
-    await fillAndSubmit({ email: 'ana@epuyen.gob.ar', password: 'secret-123' });
+    await fillAndSubmit({ identifier: 'Inspector.Juan', password: 'secret-123' });
 
     await waitFor(() => expect(signInAction).toHaveBeenCalledTimes(1));
     const formData = signInAction.mock.calls[0]?.[1];
-    expect(formData?.get('email')).toBe('ana@epuyen.gob.ar');
+    expect(formData?.get('identifier')).toBe('inspector.juan');
     expect(formData?.get('password')).toBe('secret-123');
     expect(formData?.get('next')).toBe('/support/errors');
   });
@@ -65,9 +93,9 @@ describe('LoginForm - submit', () => {
     signInAction.mockResolvedValueOnce({ message: copy.errors.invalidCredentials });
     render(<LoginForm />);
 
-    await fillAndSubmit({ email: 'ana@epuyen.gob.ar', password: 'wrong' });
+    await fillAndSubmit({ identifier: 'juan', password: 'wrong' });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(copy.errors.invalidCredentials);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Usuario o contraseña incorrectos.');
   });
 });
 

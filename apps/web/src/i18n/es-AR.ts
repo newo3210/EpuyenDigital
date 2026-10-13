@@ -8,16 +8,18 @@ export const esAR = {
   auth: {
     login: {
       title: 'Ingresar al panel',
-      subtitle: 'Usá el email y la contraseña que te dio la Municipalidad.',
-      emailLabel: 'Email',
+      subtitle: 'Usá el usuario y la contraseña que te dio la Municipalidad.',
+      identifierLabel: 'Usuario',
       passwordLabel: 'Contraseña',
       submit: 'Ingresar',
       submitting: 'Ingresando…',
     },
     errors: {
+      usernameRequired: 'Ingresá tu usuario.',
+      invalidUsername: 'Ingresá un usuario válido: minúsculas, números, punto, guion o guion bajo (3 a 30).',
       invalidEmail: 'Ingresá un email válido.',
       passwordRequired: 'Ingresá tu contraseña.',
-      invalidCredentials: 'Email o contraseña incorrectos.',
+      invalidCredentials: 'Usuario o contraseña incorrectos.',
       inactive: 'Tu usuario está desactivado. Consultá con un administrador.',
       noProfile: 'Tu usuario no tiene un perfil asignado.',
     },

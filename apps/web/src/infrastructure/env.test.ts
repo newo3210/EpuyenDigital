@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MissingEnvError, parsePublicEnv, parseServerEnv, readPublicEnv, readServerEnv } from './env';
+import {
+  MissingEnvError,
+  parsePublicEnv,
+  parseServerEnv,
+  readAuthOrgSlug,
+  readPublicEnv,
+  readServerEnv,
+} from './env';
 
 // Valid fixtures - minimal complete public and server environments.
 const validPublic = {
@@ -52,8 +59,13 @@ describe('parsePublicEnv', () => {
 
 // Server env - public variables plus server-only secrets.
 describe('parseServerEnv', () => {
-  it('returns public and server-only variables when all are present', () => {
-    expect(parseServerEnv(validServer)).toEqual(validServer);
+  it('returns public and server-only variables when all are present (AUTH_ORG_SLUG defaults to epuyen)', () => {
+    expect(parseServerEnv(validServer)).toEqual({ ...validServer, AUTH_ORG_SLUG: 'epuyen' });
+  });
+
+  it('accepts a configured AUTH_ORG_SLUG and names it when invalid', () => {
+    expect(parseServerEnv({ ...validServer, AUTH_ORG_SLUG: 'otra-muni' }).AUTH_ORG_SLUG).toBe('otra-muni');
+    expect(() => parseServerEnv({ ...validServer, AUTH_ORG_SLUG: 'Not A Slug' })).toThrow(/AUTH_ORG_SLUG/);
   });
 
   it('throws an error naming SUPABASE_SERVICE_ROLE_KEY when it is missing', () => {
@@ -77,7 +89,16 @@ describe('readPublicEnv / readServerEnv', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', validServer.NEXT_PUBLIC_SUPABASE_URL);
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', validServer.NEXT_PUBLIC_SUPABASE_ANON_KEY);
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', validServer.SUPABASE_SERVICE_ROLE_KEY);
-    expect(readServerEnv()).toEqual(validServer);
+    vi.stubEnv('AUTH_ORG_SLUG', 'epuyen');
+    expect(readServerEnv()).toEqual({ ...validServer, AUTH_ORG_SLUG: 'epuyen' });
+  });
+
+  it('reads the auth org slug without requiring the service role key', () => {
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
+    vi.stubEnv('AUTH_ORG_SLUG', '');
+    expect(readAuthOrgSlug()).toBe('epuyen');
+    vi.stubEnv('AUTH_ORG_SLUG', 'otra-muni');
+    expect(readAuthOrgSlug()).toBe('otra-muni');
   });
 
   it('fails naming the variable when process.env lacks it', () => {
