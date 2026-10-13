@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { JPEG_BYTES, PNG_BYTES } from "../../test/image-bytes.js";
 import { MemoryEvolutionClient } from "../../test/memory-evolution-client.js";
 import { MemoryWorkerStore } from "../../test/memory-store.js";
 import { processOneJob } from "../../jobs/consumer.js";
@@ -112,11 +113,11 @@ async function advanceToPhotos(store: MemoryWorkerStore, ctx: JobContext, phone:
 function makeCtx(store: MemoryWorkerStore): JobContext {
   const evolution = new MemoryEvolutionClient();
   evolution.media.set("https://cdn.example/pet.jpg", {
-    bytes: new Uint8Array([1, 2, 3, 4]),
+    bytes: JPEG_BYTES,
     mime: "image/jpeg",
   });
   evolution.media.set("https://cdn.example/card.jpg", {
-    bytes: new Uint8Array([5, 6, 7]),
+    bytes: PNG_BYTES,
     mime: "image/jpeg",
   });
   return {

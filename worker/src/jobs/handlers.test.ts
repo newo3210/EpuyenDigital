@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { JPEG_BYTES } from "../test/image-bytes.js";
 import { MemoryEvolutionClient } from "../test/memory-evolution-client.js";
 import { MemoryWorkerStore } from "../test/memory-store.js";
 import { processOneJob } from "./consumer.js";
@@ -96,7 +97,7 @@ describe("job handlers", () => {
     const store = new MemoryWorkerStore();
     const evolution = new MemoryEvolutionClient();
     evolution.media.set("https://cdn.example/img.jpg", {
-      bytes: new Uint8Array([1, 2, 3]),
+      bytes: JPEG_BYTES,
       mime: "image/jpeg",
     });
     const ctx = makeCtx(store, evolution);
@@ -118,7 +119,7 @@ describe("job handlers", () => {
       type: "download_media",
       messageId,
       orgId: store.line.orgId,
-      mediaUrl: "https://cdn.example/img.jpg",
+      areaId: store.line.areaId,
       kind: "animal",
     });
     await drain(ctx);
@@ -149,7 +150,7 @@ describe("job handlers", () => {
       type: "download_media",
       messageId,
       orgId: store.line.orgId,
-      mediaUrl: "https://cdn.example/missing.jpg",
+      areaId: store.line.areaId,
       kind: "animal",
     });
     await processOneJob(ctx);

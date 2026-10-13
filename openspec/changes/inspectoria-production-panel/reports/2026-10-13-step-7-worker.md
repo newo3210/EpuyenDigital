@@ -60,3 +60,30 @@ Cases: `sendText` body `{ number, text }` + `apikey` header + `key.id`; legacy `
  typecheck 0; lint 0
  rg -n "sendButtons" worker packages → exit 1 (no matches)
 ```
+
+## 7.6 Failing — download-media
+
+- `packages/shared/src/media/sniff-image.test.ts`: JPEG / PNG / WebP detected from magic bytes; PDF, GIF, RIFF-WAVE, empty and truncated JPEG → `null`; `imageExtension` (`jpg|png|webp`); `MAX_MEDIA_BYTES = 10 MiB` (same as the `animal-media` bucket limit).
+- `inspectoria-contracts.test.ts`: `download_media` requires `areaId`, strips `mediaUrl`.
+- `worker/src/jobs/download-media.test.ts`: path `{org}/{area}/{message}.{ext}` with sniffed MIME even when Evolution claims `image/jpeg`; Evolution called with the stored key + content and the line instance; `animal_photos` link when the animal exists; PDF bytes → `failed` at attempt 1 with `UNSUPPORTED_MEDIA`, > 10 MB → `MEDIA_TOO_LARGE`, nothing stored; transient failure → `pending`, no citizen message; last attempt **or** permanent rejection → job `failed`, one `send_outbound` "No pudimos guardar la foto, ¿podés enviarla de nuevo?", session stays `animal_photos` with only that photo removed from `pendingMediaMessageIds` / `pendingMediaKinds`; `process_inbound` enqueues `{ type, messageId, orgId, areaId, kind, sessionId }`.
+
+```
+ FAIL packages/shared/src/media/sniff-image.test.ts  Cannot find module './sniff-image'
+ Test Files  3 failed (3)
+      Tests  11 failed | 7 passed (18)
+```
+
+## 7.7 Implementation — green
+
+- `packages/shared/src/media/sniff-image.ts` (pure, exported from the package root): `sniffImageMime`, `imageExtension`, `MAX_MEDIA_BYTES`.
+- `download_media` contract: `{ type, messageId, orgId, areaId, kind, sessionId? }` (no `mediaUrl`); `process_inbound` enqueues it for every inbound image with `message.areaId`; `SupabaseWorkerStore.enqueueJob` fills `jobs.area_id` when the payload carries `areaId`. `MessageRow.areaId` mapped from `messages.area_id` (not null).
+- `worker/src/jobs/download-media.ts`: Evolution decrypt with `mediaRef` + line instance → size check → sniff → `{org}/{area}/{message}.{ext}` with the sniffed MIME → `messages.storage_path` → `animal_photos` link when the session already has the animal. Missing message / media ref / line, oversize and non-image throw `PermanentJobError`.
+- `worker/src/jobs/errors.ts` `PermanentJobError`; consumer: permanent errors are not retried; when a job will not be retried it runs `dispatchFinalFailure` (registry `jobFinalFailureHandlers`). Hook errors are logged as `{ msg: "final_failure_hook_failed", jobId, jobType, code }` and never break the loop.
+- `handleDownloadMediaFinalFailure`: under the session lock removes the message from `pendingMediaMessageIds` / `pendingMediaKinds` (only for the job's session), keeps the step, enqueues `animal.photo_failed` ("No pudimos guardar la foto, ¿podés enviarla de nuevo?").
+- Existing worker tests used fake bytes (`[1,2,3,4]`) that are now rightly rejected; switched to JPEG/PNG headers (`worker/src/test/image-bytes.ts`) and the new payload shape. No assertions removed.
+- Final failure status/`error_code` persistence via `fail_job_final` and backoff are D10 (7.10/7.11); this step uses the existing `markJobFailed(retry=false)`.
+
+```
+ Test Files  63 passed (63)   Tests  673 passed (673)
+ typecheck 0; lint 0
+```

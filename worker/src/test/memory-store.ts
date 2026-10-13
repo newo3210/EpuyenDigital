@@ -66,6 +66,7 @@ export class MemoryWorkerStore implements WorkerStore {
   line = {
     id: "00000000-0000-4000-8000-000000000002",
     orgId: "00000000-0000-4000-8000-000000000001",
+    areaId: "00000000-0000-4000-8000-0000000000a1",
     instance: "inspectoria",
   };
 
@@ -366,7 +367,12 @@ export class MemoryWorkerStore implements WorkerStore {
   }
 
   // Test seeding - messages default their media reference to an image node pointing at mediaUrl.
-  seedMessage(row: Omit<MessageRow, "mediaRef"> & { mediaRef?: MessageRow["mediaRef"] }) {
+  seedMessage(
+    row: Omit<MessageRow, "mediaRef" | "areaId"> & {
+      mediaRef?: MessageRow["mediaRef"];
+      areaId?: string;
+    },
+  ) {
     const mediaRef =
       row.mediaRef !== undefined
         ? row.mediaRef
@@ -376,7 +382,7 @@ export class MemoryWorkerStore implements WorkerStore {
               message: { imageMessage: { url: row.mediaUrl, mimetype: row.mediaMime ?? "image/jpeg" } },
             }
           : null;
-    this.messages.set(row.id, { ...row, mediaRef });
+    this.messages.set(row.id, { ...row, areaId: row.areaId ?? this.line.areaId, mediaRef });
   }
 
   seedSession(partial: {

@@ -47,10 +47,10 @@ async function processInboundLocked(
   },
   message: {
     id: string;
+    areaId: string;
     phoneNormalized: string;
     kind: string;
     body: string | null;
-    mediaUrl: string | null;
     latitude: number | null;
     longitude: number | null;
   },
@@ -142,7 +142,7 @@ async function processInboundLocked(
     ];
   }
 
-  if (kind === "image" && message.mediaUrl) {
+  if (kind === "image") {
     const mediaKind =
       session.step === "health_card_photo_optional" ? "health_card" : "animal";
     const pending = [...(nextPayload.pendingMediaMessageIds ?? []), message.id];
@@ -155,7 +155,7 @@ async function processInboundLocked(
       type: "download_media",
       messageId: message.id,
       orgId: payload.orgId,
-      mediaUrl: message.mediaUrl,
+      areaId: message.areaId,
       kind: mediaKind,
       sessionId: session.id,
     });

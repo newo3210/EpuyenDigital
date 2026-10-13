@@ -6,6 +6,7 @@ import type { EvolutionMediaRef } from "./evolution/schemas.js";
 export type MessageRow = {
   id: string;
   orgId: string;
+  areaId: string;
   lineId: string;
   phoneNormalized: string;
   kind: string;

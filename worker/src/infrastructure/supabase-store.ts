@@ -98,6 +98,7 @@ class SupabaseWorkerStore implements WorkerStore {
     return {
       id: data.id,
       orgId: data.org_id,
+      areaId: data.area_id,
       lineId: data.line_id,
       phoneNormalized: data.phone_normalized,
       kind: data.kind,
@@ -453,6 +454,7 @@ class SupabaseWorkerStore implements WorkerStore {
   async enqueueJob(orgId: string | null, payload: JobPayload) {
     const { error } = await this.client.from("jobs").insert({
       org_id: orgId,
+      area_id: "areaId" in payload ? payload.areaId : null,
       job_type: payload.type,
       payload,
       status: "pending",

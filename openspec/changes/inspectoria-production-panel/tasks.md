@@ -125,10 +125,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output — `Tests 24 failed (24)` in `reports/2026-10-13-step-7-worker.md` §7.4
 - [x] 7.5 Implement client + `evolution/schemas.ts`; drop `buttons` from `send_outbound`; numbered-text menus
   - Evidence: tests green; `rg -n "sendButtons" worker packages` empty — 61 files / 651 passed; typecheck + lint 0; rg exit 1; see report §7.5
-- [ ] 7.6 Failing `download-media` tests (MIME sniffed from bytes, > 10 MB rejected, path `{org}/{area}/{message}.{ext}`, linked in `animal_photos`, final failure → re-prompt + pending cleared)
-  - Evidence: failing output
-- [ ] 7.7 Implement `download-media.ts` (sniff helper moved to `packages/shared` if pure)
-  - Evidence: tests green
+- [x] 7.6 Failing `download-media` tests (MIME sniffed from bytes, > 10 MB rejected, path `{org}/{area}/{message}.{ext}`, linked in `animal_photos`, final failure → re-prompt + pending cleared)
+  - Evidence: failing output — `Tests 11 failed | 7 passed (18)` + sniff module missing; report §7.6
+- [x] 7.7 Implement `download-media.ts` (sniff helper moved to `packages/shared` if pure)
+  - Evidence: tests green — 63 files / 673 passed; typecheck + lint 0; sniff helper in `packages/shared/src/media/sniff-image.ts`; report §7.7
 - [ ] 7.8 Failing flow tests: `Listo` with stored photo completes; `Listo` with pending photo → "guardando" then auto-complete via `complete_registration`; pending final failure asks to resend; menus accept number or label (accent-insensitive); invalid option re-prompts; welcome has **no** privacy text; completion sends confirmation + privacy notice (same or next message) and stores `privacy_notice_version`
   - Evidence: failing output
 - [ ] 7.9 Implement D9 + D19 (session fields, `complete_registration` job, lease use, i18n notice) in `packages/shared` and worker

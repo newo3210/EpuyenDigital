@@ -15,6 +15,13 @@ export type JobContext = {
 
 export type JobHandler = (payload: JobPayload, ctx: JobContext) => Promise<void>;
 
+// Final-failure hook - runs once after a job is marked failed for good (no more retries).
+export type JobFinalFailureHandler = (
+  payload: JobPayload,
+  ctx: JobContext,
+  errorCode: string,
+) => Promise<void>;
+
 export type JobRow = {
   id: string;
   job_type: string;

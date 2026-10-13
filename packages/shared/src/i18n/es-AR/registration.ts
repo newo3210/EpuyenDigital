@@ -57,6 +57,7 @@ export const registrationMessages = {
   "animal.photo_ack":
     "Foto recibida. Podés mandar otra desde otro ángulo, o escribí *Listo* / *OK* cuando termines.",
   "animal.photos_required": "Hace falta al menos una foto de la mascota para completar el registro.",
+  "animal.photo_failed": "No pudimos guardar la foto, ¿podés enviarla de nuevo?",
   "registration.completing": "Estamos guardando el registro…",
   "registration.confirmation":
     "¡Gracias! *{animalName}* quedó registrado/a a nombre de *{citizenFullName}*, identificador municipal *{municipalId}*.",

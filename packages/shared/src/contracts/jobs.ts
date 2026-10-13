@@ -9,11 +9,12 @@ export const processInboundJobSchema = z.object({
   orgId: z.string().uuid(),
 });
 
+// download_media - no media URL: the worker asks Evolution with the stored key + content
 export const downloadMediaJobSchema = z.object({
   type: z.literal("download_media"),
   messageId: z.string().uuid(),
   orgId: z.string().uuid(),
-  mediaUrl: z.string().url(),
+  areaId: z.string().uuid(),
   kind: z.enum(["animal", "health_card"]).default("animal"),
   sessionId: z.string().uuid().optional(),
 });

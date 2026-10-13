@@ -111,6 +111,28 @@ describe("Zod contracts", () => {
     expect(Object.keys(sendOutboundJobSchema.shape)).not.toContain("buttons");
   });
 
+  it("download_media carries the area and no media URL (D8)", () => {
+    const job = jobPayloadSchema.parse({
+      type: "download_media",
+      messageId: "00000000-0000-4000-8000-000000000003",
+      orgId: "00000000-0000-4000-8000-000000000001",
+      areaId: "00000000-0000-4000-8000-0000000000a1",
+      kind: "animal",
+      mediaUrl: "https://mmg.whatsapp.net/o1/v/inbound.enc",
+    });
+
+    expect(job).toMatchObject({ areaId: "00000000-0000-4000-8000-0000000000a1" });
+    expect(job).not.toHaveProperty("mediaUrl");
+    expect(
+      jobPayloadSchema.safeParse({
+        type: "download_media",
+        messageId: "00000000-0000-4000-8000-000000000003",
+        orgId: "00000000-0000-4000-8000-000000000001",
+        kind: "animal",
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects horse species", () => {
     expect(() =>
       animalDraftSchema.parse({
