@@ -1,4 +1,4 @@
-import { LifeBuoy, ListChecks, MessagesSquare, Settings, Users, type LucideIcon } from 'lucide-react';
+import { LifeBuoy, ListChecks, MessagesSquare, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import type { Role } from '@epuyen/shared';
 import { esAR } from '@/i18n/es-AR';
 
@@ -10,13 +10,14 @@ export type NavItem = {
   roles?: readonly Role[];
 };
 
-// Panel sections - sidebar order; Soporte mirrors the /support/errors page guard.
+// Panel sections - sidebar order; Soporte and Administración mirror their page guards.
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/inbox', label: esAR.nav.inbox, icon: MessagesSquare },
   { href: '/citizens', label: esAR.nav.citizens, icon: Users },
   { href: '/tasks', label: esAR.nav.tasks, icon: ListChecks },
   { href: '/settings/profile', label: esAR.nav.settings, icon: Settings },
   { href: '/support/errors', label: esAR.nav.support, icon: LifeBuoy, roles: ['admin', 'support'] },
+  { href: '/admin', label: esAR.nav.admin, icon: ShieldCheck, roles: ['admin'] },
 ];
 
 // Role filter - sections the given role may open.

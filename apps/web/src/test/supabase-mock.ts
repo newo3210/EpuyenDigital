@@ -6,6 +6,10 @@ export type RecordedCall = { table: string; method: string; args: unknown[] };
 export type MockResult = { data: unknown; error: { message: string; code?: string } | null; count?: number | null };
 
 type MockUser = { id: string; email?: string } | null;
+export type AdminAuthResult = {
+  data: { user: MockUser };
+  error: { message: string; code?: string; status?: number } | null;
+};
 
 // Supabase mock - chainable query builder per table; awaiting a chain resolves the next queued result.
 export function createSupabaseMock() {
@@ -16,6 +20,11 @@ export function createSupabaseMock() {
   const authCalls: { method: string; args: unknown[] }[] = [];
   const storageCalls: { bucket: string; method: string; args: unknown[] }[] = [];
   let storageError: { message: string } | null = null;
+
+  // Auth Admin API results - queued per method ("createUser" / "deleteUser"); default is an empty success.
+  const adminAuthQueues = new Map<string, AdminAuthResult[]>();
+  const nextAdminAuth = (method: string): AdminAuthResult =>
+    adminAuthQueues.get(method)?.shift() ?? { data: { user: null }, error: null };
 
   // Result queue - each awaited query on a table consumes one result (default: empty success).
   const nextResult = (table: string): MockResult => queues.get(table)?.shift() ?? { data: null, error: null };
@@ -60,6 +69,16 @@ export function createSupabaseMock() {
         authCalls.push({ method: 'signOut', args: [options] });
         return { error: authError };
       },
+      admin: {
+        createUser: async (attributes: unknown) => {
+          authCalls.push({ method: 'admin.createUser', args: [attributes] });
+          return nextAdminAuth('createUser');
+        },
+        deleteUser: async (id: string) => {
+          authCalls.push({ method: 'admin.deleteUser', args: [id] });
+          return nextAdminAuth('deleteUser');
+        },
+      },
     },
     storage: {
       from: (bucket: string) => ({
@@ -92,6 +111,9 @@ export function createSupabaseMock() {
     },
     setAuthError(next: { message: string } | null) {
       authError = next;
+    },
+    queueAdminAuth(method: 'createUser' | 'deleteUser', ...results: AdminAuthResult[]) {
+      adminAuthQueues.set(method, [...(adminAuthQueues.get(method) ?? []), ...results]);
     },
     callsFor(table: string) {
       return calls.filter((call) => call.table === table).map(({ method, args }) => ({ method, args }));

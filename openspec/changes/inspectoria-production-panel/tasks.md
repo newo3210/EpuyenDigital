@@ -157,12 +157,12 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 9. Panel: admin areas and operators
 
-- [ ] 9.1 Failing tests `contracts/admin.ts`, `features/admin/{areas,create-operator}.test.ts` (FORBIDDEN for non-admin, duplicate username case-insensitive, password ≥ 10, synthetic email + `email_confirm`, membership created, compensating delete, no password in logs)
-  - Evidence: failing output in `reports/2026-10-13-step-9-admin.md`
-- [ ] 9.2 Implement features + repositories (`areas.ts`, `operators.ts` via Auth Admin API after `requireRole(['admin'])`)
-  - Evidence: tests green
-- [ ] 9.3 Pages `(panel)/admin/areas`, `(panel)/admin/operators` + components (list, create form with username + initial password, member add/remove) + tests; nav "Administración" admins only
-  - Evidence: component tests green; `nav-items.test.ts` updated
+- [x] 9.1 Failing tests `contracts/admin.ts`, `features/admin/{areas,create-operator}.test.ts` (FORBIDDEN for non-admin, duplicate username case-insensitive, password ≥ 10, synthetic email + `email_confirm`, membership created, compensating delete, no password in logs)
+  - Evidence: failing output in `reports/2026-10-13-step-9-admin.md` — `Tests 43 failed | 1 passed (44)`
+- [x] 9.2 Implement features + repositories (`areas.ts`, `operators.ts` via Auth Admin API after `requireRole(['admin'])`)
+  - Evidence: tests green — features/contracts `44 passed (44)`, repositories `26 passed (26)`; local GoTrue duplicate → `email_exists` 422; report §9.2
+- [x] 9.3 Pages `(panel)/admin/areas`, `(panel)/admin/operators` + components (list, create form with username + initial password, member add/remove) + tests; nav "Administración" admins only
+  - Evidence: component tests green; `nav-items.test.ts` updated — `21 passed (21)`; full `814 passed (814)`, typecheck 0, lint 0; report §9.3
 - [ ] 9.4 Commit `feat(admin): manage areas, memberships and create operators by username`
   - Evidence: commit SHA
 
