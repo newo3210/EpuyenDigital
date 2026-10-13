@@ -176,8 +176,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output — `Test Files 7 failed (7)`; report §10.3
 - [x] 10.4 Implement repository (`list_area_threads`, explicit column list) + pages + components + 15 s auto-refresh
   - Evidence: tests green — `60 passed (60)`; full `888 passed (888)`, typecheck 0, lint 0; local RPC / `raw` 42501 check in report §10.4
-- [ ] 10.5 Commit `feat(panel): area conversations with delivery status`
-  - Evidence: commit SHA
+- [x] 10.5 Commit `feat(panel): area conversations with delivery status`
+  - Evidence: commit SHA — `18d420d`
 
 ## 11. Panel: Registrations
 
