@@ -211,7 +211,7 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 13. Local end-to-end (local Supabase + local Evolution + real phones)
 
-- [ ] 13.1 Start stack: `db:reset`, `db:seed`, `npm run dev`, `npm run evolution:up` (Evolution + worker container pointed at local Supabase via `host.containers.internal`); log in with the seeded admin **username**; Bot page shows worker `activo`
+- [x] 13.1 Start stack: `db:reset`, `db:seed`, `npm run dev`, `npm run evolution:up` (Evolution + worker container pointed at local Supabase via `host.containers.internal`); log in with the seeded admin **username**; Bot page shows worker `activo`
   - Evidence: screenshot + output in `reports/2026-10-13-step-13-local-e2e.md`
 - [ ] 13.2 **[HUMAN — STOP]** User scans the QR in the Evolution manager (`http://127.0.0.1:8080/manager`) with a **test** WhatsApp number (preferred) or the Inspectoría number; agent then runs `evolution:set-webhook` to `http://host.containers.internal:3000/api/webhooks/evolution` with the dev secret and finishes the pairing-dependent checks of 6.1
   - Evidence: Bot page `conectado` + recent accepted webhook; which number was used recorded
