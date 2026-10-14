@@ -37,6 +37,7 @@ Pending: `--dry-run` against the local DB URL (local Supabase blocked, see below
 - `worker/Containerfile` (`node:24-alpine`, `npm ci` of worker + shared + root tools only, `tsx worker/src/index.ts`, `USER node`), root `.containerignore` (no `.env*` except examples, no `node_modules`, no web sources).
 - `infra/evolution/docker-compose.yml`: service `epuyen-worker` (`env_file: ../../worker/.env.local`, `EVOLUTION_BASE_URL=http://evolution-api:8080`, `restart: unless-stopped`, no ports); Evolution gains `DATABASE_SAVE_DATA_NEW_MESSAGE=true`, `WEBHOOK_GLOBAL_ENABLED=false` (D8).
 - `npm run evolution:up` / `evolution:down` / `evolution:logs` (`podman compose … --env-file infra/evolution/.env`). Compose provider: `podman-compose 1.6.0` installed with `pip install --user` (its `Scripts` folder must be on `PATH`).
+- `podman-compose` cannot build from a repo path containing a space ("no Containerfile … found"), so the compose service only references `image: localhost/epuyen-worker:latest` and the image is built separately with `npm run worker:image` (rebuild after worker changes, then `evolution:up`).
 
 ```
 podman build -f worker/Containerfile -t localhost/epuyen-worker:latest .

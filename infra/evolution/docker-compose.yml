@@ -2,7 +2,8 @@
 # Usage (from repo root):
 #   copy infra/evolution/.env.example to infra/evolution/.env and set secrets
 #   copy worker/.env.example to worker/.env.local and fill it (Supabase URL + service role key, Evolution key)
-#   npm run evolution:up      (podman compose ... up -d --build)
+#   npm run worker:image      (podman build -f worker/Containerfile; again after worker/shared changes)
+#   npm run evolution:up      (podman compose ... up -d)
 #
 # Manager UI: http://localhost:8080/manager  (or EVOLUTION_PORT)
 # Webhooks go to the deployed web app (https://<vercel-domain>/api/webhooks/evolution); see npm run evolution:set-webhook.
@@ -67,9 +68,7 @@ services:
 
   epuyen-worker:
     # Inspectoría worker - polls Supabase jobs and talks to Evolution inside this network; no published ports.
-    build:
-      context: ../..
-      dockerfile: worker/Containerfile
+    # Image built by `npm run worker:image` (podman-compose cannot build from a repo path with spaces on Windows).
     image: localhost/epuyen-worker:latest
     container_name: epuyen-worker
     restart: unless-stopped
