@@ -206,8 +206,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: test green — `checks.test.ts` 11 passed; report §12.7 (401 probe stamps a rejected webhook, noted)
 - [x] 12.8 `worker/Containerfile` + compose service `epuyen-worker` (D14) + scripts `evolution:up/down/logs`; image builds on Podman
   - Evidence: build output in report — `Successfully tagged localhost/epuyen-worker:latest`; fail-closed exit 1 in the container; no `.env` in the image
-- [ ] 12.9 Commit `feat(ops): production bootstrap, pooler push, webhook setup, smoke test and worker container`
-  - Evidence: commit SHA
+- [x] 12.9 Commit `feat(ops): production bootstrap, pooler push, webhook setup, smoke test and worker container`
+  - Evidence: commit SHA — `0fefbd4`
 
 ## 13. Local end-to-end (local Supabase + local Evolution + real phones)
 
