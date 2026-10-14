@@ -25,12 +25,13 @@ if (isRemoteCommand && process.env.SUPABASE_CLOUD_DB_PASSWORD) {
   process.env.SUPABASE_DB_PASSWORD = process.env.SUPABASE_CLOUD_DB_PASSWORD;
 }
 
-// Production subcommands - push / list through the session pooler; the URL (with password) is never printed
-// and the CLI runs without a shell so the password never reaches cmd.exe. SUPABASE_PUSH_DB_URL overrides the
-// pooler URL for a local rehearsal.
+// Production subcommands - push / list / one-off reset through the session pooler; the URL (with password) is
+// never printed and the CLI runs without a shell so the password never reaches cmd.exe. The reset never seeds
+// (supabase/seed.sql is local-only). SUPABASE_PUSH_DB_URL overrides the pooler URL for a local rehearsal.
 const PROD_SUBCOMMANDS = {
   'db:push:prod': ['db', 'push'],
   'migration:list:prod': ['migration', 'list'],
+  'db:reset:prod': ['db', 'reset', '--no-seed'],
 };
 
 function runProdSubcommand(cliArgs, extraArgs) {

@@ -198,8 +198,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: commit SHA — `429fdd4`
 - [x] 12.4 Failing tests `scripts/bootstrap/plan.test.ts` (wrong ref guard, idempotent plan, `production` + empty allowlist only on insert, existing send mode preserved, secret only when hash null, admin username validated, password never in output); implement `scripts/bootstrap-production.ts` + `plan.ts` + `supabase-io.ts` (env-or-prompt for admin credentials, hidden password) + `npm run bootstrap:prod`
   - Evidence: tests green; output in `reports/2026-10-13-step-12-ops-scripts.md` — red (module missing) → `25 passed (25)`; typecheck 0
-- [ ] 12.5 `scripts/supabase.mjs` subcommand `db:push:prod` (pooler URL from `SUPABASE_PROJECT_REF` + `SUPABASE_CLOUD_DB_PASSWORD`, never echoed, `--dry-run` passthrough) + unit test on the URL builder
-  - Evidence: test green; `--dry-run` against the **local** DB URL works — tests green (`pooler-url.test.mjs` 5 passed); local `--dry-run` PENDING (local Supabase blocked by the Windows port reservation, report)
+- [x] 12.5 `scripts/supabase.mjs` subcommand `db:push:prod` (pooler URL from `SUPABASE_PROJECT_REF` + `SUPABASE_CLOUD_DB_PASSWORD`, never echoed, `--dry-run` passthrough) + unit test on the URL builder
+  - Evidence: test green; `--dry-run` against the **local** DB URL works — tests green (`pooler-url.test.mjs` 5 passed); local `--dry-run` via `SUPABASE_PUSH_DB_URL` → `Local database is up to date.` (step-15 report §12.5)
 - [x] 12.6 `scripts/evolution-set-webhook.ts` (`npm run evolution:set-webhook`: prompts for URL and secret, calls `/webhook/set` per D8, prints config without the header value) + unit test on the request builder
   - Evidence: test green — `webhook-request.test.ts` 10 passed; report §12.6
 - [x] 12.7 `scripts/smoke-production.ts` (`npm run smoke:prod`: health 200, webhook without secret 401, heartbeat < 120 s, connection `open`, send mode `production`; read-only) + unit tests on checks
@@ -239,16 +239,18 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 15. Production: Supabase push, Vercel link, bootstrap, PC stack, smoke
 
-- [ ] 15.1 **[HUMAN — STOP]** User pastes `SUPABASE_CLOUD_SERVICE_ROLE_KEY` into root `.env.local` (and confirms `SUPABASE_CLOUD_DB_PASSWORD` is set); agent verifies only that the variables are non-empty
-  - Evidence: "set / empty" check output in `reports/2026-10-14-step-15-production.md` (no values)
+- [x] 15.1 **[HUMAN — STOP]** User pastes `SUPABASE_CLOUD_SERVICE_ROLE_KEY` into root `.env.local` (and confirms `SUPABASE_CLOUD_DB_PASSWORD` is set); agent verifies only that the variables are non-empty
+  - Evidence: "set / empty" check output in `reports/2026-10-14-step-15-production.md` (no values) — all five cloud keys `set`
 - [ ] 15.2 **[HUMAN — STOP]** Cloud auth hardening in the Supabase dashboard (signup off, email provider on, confirmations off, min password 10); agent verifies via `auth/v1/settings` where possible
   - Evidence: settings output or screenshot in report
-- [ ] 15.3 `npm run db:push:prod -- --dry-run` through the pooler; review list (all migrations, in order)
-  - Evidence: dry-run output
-- [ ] 15.4 `npm run db:push:prod`; `supabase migration list` local = remote
-  - Evidence: output
-- [ ] 15.5 Bootstrap rehearsal on local (wrong-ref guard, then two runs)
-  - Evidence: counts unchanged on second run; secret printed only on first
+- [x] 15.3 `npm run db:push:prod -- --dry-run` through the pooler; review list (all migrations, in order)
+  - Evidence: dry-run output — 2026-10-14 first run: pooler reachable, push refused with `DbPushMissingLocalError` (remote versions `20261013124411…124546` not local) → design D13 amendment, task 15.3a; re-run after 15.3a: `Remote database is up to date.`
+- [x] 15.3a **[HUMAN — STOP]** Production holds the pre-reconciliation pet-registry schema and seed rows but no user data (D13 amendment). Capture row counts, get explicit human OK, then `npm run db:reset:prod` (`supabase db reset --db-url <pooler> --no-seed`, no shell, password never printed); re-run 15.3 dry-run (nothing to push)
+  - Evidence: counts before (0 citizens / animals / messages / auth users), quoted human OK, reset output, `npm run db:migrations:prod` local = remote — all in step-15 report §15.3a
+- [x] 15.4 `npm run db:push:prod`; `supabase migration list` local = remote
+  - Evidence: output — reset applied the 19 migrations; `db:migrations:prod` 19/19 local = remote; push dry-run `upToDate: true`
+- [x] 15.5 Bootstrap rehearsal on local (wrong-ref guard, then two runs)
+  - Evidence: counts unchanged on second run; secret printed only on first — guard exit 1 with zero rows; run 1 creates 8 actions; run 2 `No changes`; `dry_run` preserved on re-run; username login ok (report §15.5)
 - [ ] 15.6 **[HUMAN — STOP]** User runs `npm run bootstrap:prod`, types the admin **username**, full name, and password at the prompt, and saves the printed webhook secret in a password manager; agent then checks row counts and `send_mode = production`
   - Evidence: script summary (no secrets) + counts in report
 - [ ] 15.7 **[HUMAN — STOP]** User runs `npx vercel login` and `npx vercel link` (selects the existing project and confirms its name); agent records project name and verifies root `apps/web` + build/install settings

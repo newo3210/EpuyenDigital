@@ -25,6 +25,7 @@
     "db:push": "node scripts/supabase.mjs db push",
     "db:push:prod": "node scripts/supabase.mjs db:push:prod",
     "db:migrations:prod": "node scripts/supabase.mjs migration:list:prod",
+    "db:reset:prod": "node scripts/supabase.mjs db:reset:prod",
     "bootstrap:prod": "tsx --env-file=.env.local scripts/bootstrap-production.ts",
     "evolution:set-webhook": "tsx scripts/evolution-set-webhook.ts",
     "smoke:prod": "tsx --env-file=.env.local scripts/smoke-production.ts",
