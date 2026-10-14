@@ -190,10 +190,10 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 ## 12. Panel: Bot page and ops scripts
 
-- [ ] 12.1 Failing tests `features/bot-ops/*` (health thresholds 120 s / 30 min, kill-switch banner, error-code → es-AR, `production` requires typed confirmation, `dry_run` one confirmation, allowlist shown read-only if present, rotate shows plaintext once, retry/reset role gating)
-  - Evidence: failing output in `reports/2026-10-13-step-12-bot.md`
-- [ ] 12.2 Implement repositories (`bot-ops.ts` → D5 functions) + server actions + page `(panel)/areas/[areaSlug]/bot` + components (health card, sessions by step, stuck list, failed jobs, send-mode switch, rotation dialog, last 20 events)
-  - Evidence: tests green
+- [x] 12.1 Failing tests `features/bot-ops/*` (health thresholds 120 s / 30 min, kill-switch banner, error-code → es-AR, `production` requires typed confirmation, `dry_run` one confirmation, allowlist shown read-only if present, rotate shows plaintext once, retry/reset role gating)
+  - Evidence: failing output in `reports/2026-10-13-step-12-bot.md` — `Test Files 13 failed (13)`
+- [x] 12.2 Implement repositories (`bot-ops.ts` → D5 functions) + server actions + page `(panel)/areas/[areaSlug]/bot` + components (health card, sessions by step, stuck list, failed jobs, send-mode switch, rotation dialog, last 20 events)
+  - Evidence: tests green — 13 files / 93 tests; full `1033 passed (1033)`, typecheck 0, lint 0, build OK; report §12.2 (local render deferred to 13.1, Windows port reservation)
 - [ ] 12.3 Commit `feat(panel): bot operations page with kill switch`
   - Evidence: commit SHA
 - [ ] 12.4 Failing tests `scripts/bootstrap/plan.test.ts` (wrong ref guard, idempotent plan, `production` + empty allowlist only on insert, existing send mode preserved, secret only when hash null, admin username validated, password never in output); implement `scripts/bootstrap-production.ts` + `plan.ts` + `supabase-io.ts` (env-or-prompt for admin credentials, hidden password) + `npm run bootstrap:prod`

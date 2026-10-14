@@ -11,3 +11,4 @@ export * from './citizen';
 export * from './animal';
 export * from './outbound';
 export * from './jobs';
+export * from './bot-settings';
