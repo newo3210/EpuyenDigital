@@ -1,0 +1,16 @@
+# Image build context (worker/Containerfile) - never ship secrets, builds or dependencies from the host.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/.next
+**/coverage
+**/*.tsbuildinfo
+.git
+.vercel
+.planning
+openspec
+docs
+supabase
+apps/web/src
+apps/web/public

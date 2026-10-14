@@ -1,9 +1,11 @@
 // Supabase CLI wrapper - loads .env.local, defaults DOCKER_HOST to Podman on Windows, forwards args.
 import { spawnSync } from 'node:child_process';
 import { delimiter, resolve } from 'node:path';
+import { buildPoolerDbUrl, redactDbUrl } from './lib/pooler-url.mjs';
 
 // Podman named pipe - container endpoint used by the CLI when DOCKER_HOST is not set.
 const PODMAN_PIPE = 'npipe:////./pipe/podman-machine-default';
+const CLI_ENTRY = resolve('node_modules', 'supabase', 'dist', 'supabase.js');
 
 // Environment setup - .env.local values never override variables already set in the shell.
 try {
@@ -23,7 +25,41 @@ if (isRemoteCommand && process.env.SUPABASE_CLOUD_DB_PASSWORD) {
   process.env.SUPABASE_DB_PASSWORD = process.env.SUPABASE_CLOUD_DB_PASSWORD;
 }
 
-// CLI invocation - runs the local supabase binary and propagates its exit code.
+// Production subcommands - push / list through the session pooler; the URL (with password) is never printed
+// and the CLI runs without a shell so the password never reaches cmd.exe. SUPABASE_PUSH_DB_URL overrides the
+// pooler URL for a local rehearsal.
+const PROD_SUBCOMMANDS = {
+  'db:push:prod': ['db', 'push'],
+  'migration:list:prod': ['migration', 'list'],
+};
+
+function runProdSubcommand(cliArgs, extraArgs) {
+  let dbUrl;
+  try {
+    dbUrl =
+      process.env.SUPABASE_PUSH_DB_URL ||
+      buildPoolerDbUrl({
+        projectRef: process.env.SUPABASE_PROJECT_REF,
+        password: process.env.SUPABASE_CLOUD_DB_PASSWORD,
+        host: process.env.SUPABASE_POOLER_HOST || undefined,
+      });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    return 1;
+  }
+  console.log(`Target: ${redactDbUrl(dbUrl)}`);
+  const result = spawnSync(process.execPath, [CLI_ENTRY, ...cliArgs, '--db-url', dbUrl, ...extraArgs], {
+    stdio: 'inherit',
+    shell: false,
+    env: process.env,
+  });
+  return result.status ?? 1;
+}
+
+// CLI invocation - production subcommands or the local supabase binary; propagates the exit code.
+if (args[0] && Object.hasOwn(PROD_SUBCOMMANDS, args[0])) {
+  process.exit(runProdSubcommand(PROD_SUBCOMMANDS[args[0]], args.slice(1)));
+}
 const command = ['supabase', ...args].join(' ');
 const result = spawnSync(command, { stdio: 'inherit', shell: true, env: process.env });
 process.exit(result.status ?? 1);

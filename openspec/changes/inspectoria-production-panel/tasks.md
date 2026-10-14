@@ -194,18 +194,18 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: failing output in `reports/2026-10-13-step-12-bot.md` — `Test Files 13 failed (13)`
 - [x] 12.2 Implement repositories (`bot-ops.ts` → D5 functions) + server actions + page `(panel)/areas/[areaSlug]/bot` + components (health card, sessions by step, stuck list, failed jobs, send-mode switch, rotation dialog, last 20 events)
   - Evidence: tests green — 13 files / 93 tests; full `1033 passed (1033)`, typecheck 0, lint 0, build OK; report §12.2 (local render deferred to 13.1, Windows port reservation)
-- [ ] 12.3 Commit `feat(panel): bot operations page with kill switch`
-  - Evidence: commit SHA
-- [ ] 12.4 Failing tests `scripts/bootstrap/plan.test.ts` (wrong ref guard, idempotent plan, `production` + empty allowlist only on insert, existing send mode preserved, secret only when hash null, admin username validated, password never in output); implement `scripts/bootstrap-production.ts` + `plan.ts` + `supabase-io.ts` (env-or-prompt for admin credentials, hidden password) + `npm run bootstrap:prod`
-  - Evidence: tests green; output in `reports/2026-10-13-step-12-ops-scripts.md`
+- [x] 12.3 Commit `feat(panel): bot operations page with kill switch`
+  - Evidence: commit SHA — `429fdd4`
+- [x] 12.4 Failing tests `scripts/bootstrap/plan.test.ts` (wrong ref guard, idempotent plan, `production` + empty allowlist only on insert, existing send mode preserved, secret only when hash null, admin username validated, password never in output); implement `scripts/bootstrap-production.ts` + `plan.ts` + `supabase-io.ts` (env-or-prompt for admin credentials, hidden password) + `npm run bootstrap:prod`
+  - Evidence: tests green; output in `reports/2026-10-13-step-12-ops-scripts.md` — red (module missing) → `25 passed (25)`; typecheck 0
 - [ ] 12.5 `scripts/supabase.mjs` subcommand `db:push:prod` (pooler URL from `SUPABASE_PROJECT_REF` + `SUPABASE_CLOUD_DB_PASSWORD`, never echoed, `--dry-run` passthrough) + unit test on the URL builder
-  - Evidence: test green; `--dry-run` against the **local** DB URL works
-- [ ] 12.6 `scripts/evolution-set-webhook.ts` (`npm run evolution:set-webhook`: prompts for URL and secret, calls `/webhook/set` per D8, prints config without the header value) + unit test on the request builder
-  - Evidence: test green
-- [ ] 12.7 `scripts/smoke-production.ts` (`npm run smoke:prod`: health 200, webhook without secret 401, heartbeat < 120 s, connection `open`, send mode `production`; read-only) + unit tests on checks
-  - Evidence: test green
-- [ ] 12.8 `worker/Containerfile` + compose service `epuyen-worker` (D14) + scripts `evolution:up/down/logs`; image builds on Podman
-  - Evidence: build output in report
+  - Evidence: test green; `--dry-run` against the **local** DB URL works — tests green (`pooler-url.test.mjs` 5 passed); local `--dry-run` PENDING (local Supabase blocked by the Windows port reservation, report)
+- [x] 12.6 `scripts/evolution-set-webhook.ts` (`npm run evolution:set-webhook`: prompts for URL and secret, calls `/webhook/set` per D8, prints config without the header value) + unit test on the request builder
+  - Evidence: test green — `webhook-request.test.ts` 10 passed; report §12.6
+- [x] 12.7 `scripts/smoke-production.ts` (`npm run smoke:prod`: health 200, webhook without secret 401, heartbeat < 120 s, connection `open`, send mode `production`; read-only) + unit tests on checks
+  - Evidence: test green — `checks.test.ts` 11 passed; report §12.7 (401 probe stamps a rejected webhook, noted)
+- [x] 12.8 `worker/Containerfile` + compose service `epuyen-worker` (D14) + scripts `evolution:up/down/logs`; image builds on Podman
+  - Evidence: build output in report — `Successfully tagged localhost/epuyen-worker:latest`; fail-closed exit 1 in the container; no `.env` in the image
 - [ ] 12.9 Commit `feat(ops): production bootstrap, pooler push, webhook setup, smoke test and worker container`
   - Evidence: commit SHA
 

@@ -1,0 +1,20 @@
+# Epuyén worker image (design D14) - runs the TypeScript worker with tsx; build context is the repo root.
+FROM docker.io/library/node:24-alpine
+
+WORKDIR /app
+
+# Dependencies - worker + shared workspaces and root dev tools (tsx); the web app is not installed.
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+COPY worker/package.json worker/
+RUN npm ci --workspace=@epuyen/worker --workspace=@epuyen/shared --include-workspace-root --ignore-scripts --no-audit --no-fund
+
+# Sources - shared package (exports TS source) and the worker with its assets; env comes from the compose env_file.
+COPY tsconfig.base.json ./
+COPY packages/shared ./packages/shared
+COPY worker ./worker
+
+ENV NODE_ENV=production
+USER node
+CMD ["node_modules/.bin/tsx", "worker/src/index.ts"]

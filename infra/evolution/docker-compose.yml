@@ -1,10 +1,11 @@
-# Evolution API gateway for the Epuyén WhatsApp channel (local dev).
+# Evolution API gateway + Inspectoría worker for the Epuyén WhatsApp channel (PC stack, design D14).
 # Usage (from repo root):
 #   copy infra/evolution/.env.example to infra/evolution/.env and set secrets
-#   podman compose -f infra/evolution/docker-compose.yml --env-file infra/evolution/.env up -d
+#   copy worker/.env.example to worker/.env.local and fill it (Supabase URL + service role key, Evolution key)
+#   npm run evolution:up      (podman compose ... up -d --build)
 #
 # Manager UI: http://localhost:8080/manager  (or EVOLUTION_PORT)
-# Webhooks from the container reach the host via host.containers.internal.
+# Webhooks go to the deployed web app (https://<vercel-domain>/api/webhooks/evolution); see npm run evolution:set-webhook.
 
 services:
   evolution-redis:
@@ -57,10 +58,28 @@ services:
       CACHE_LOCAL_ENABLED: "false"
       LOG_LEVEL: ERROR,WARN,INFO,LOG,WEBHOOKS
       DEL_INSTANCE: "false"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      WEBHOOK_GLOBAL_ENABLED: "false"
       CONFIG_SESSION_PHONE_CLIENT: Epuyen Mesa Digital
       CONFIG_SESSION_PHONE_NAME: Chrome
     volumes:
       - evolution_instances:/evolution/instances
+
+  epuyen-worker:
+    # Inspectoría worker - polls Supabase jobs and talks to Evolution inside this network; no published ports.
+    build:
+      context: ../..
+      dockerfile: worker/Containerfile
+    image: localhost/epuyen-worker:latest
+    container_name: epuyen-worker
+    restart: unless-stopped
+    depends_on:
+      evolution-api:
+        condition: service_started
+    env_file:
+      - ../../worker/.env.local
+    environment:
+      EVOLUTION_BASE_URL: http://evolution-api:8080
 
 volumes:
   evolution_redis_data:
