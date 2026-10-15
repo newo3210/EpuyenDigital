@@ -1,0 +1,27 @@
+# Vercel CLI upload (vercel deploy from repo root) - only the panel, the shared package and root manifests.
+# Never ship secrets: every .env file except the committed examples stays local.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/.next
+**/coverage
+**/*.tsbuildinfo
+
+# Repo-root folders only - leading slash so nested names (e.g. src/infrastructure/supabase) still ship.
+/.git
+/.vercel
+/.cursor
+/.planning
+/ai-specs
+/openspec
+/docs
+/infra
+/scripts
+/supabase
+/vt.out
+/*.log
+
+# npm ci needs every workspace manifest; the worker sources stay out.
+/worker/*
+!/worker/package.json
