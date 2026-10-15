@@ -243,8 +243,8 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
 
 - [x] 15.1 **[HUMAN — STOP]** User pastes `SUPABASE_CLOUD_SERVICE_ROLE_KEY` into root `.env.local` (and confirms `SUPABASE_CLOUD_DB_PASSWORD` is set); agent verifies only that the variables are non-empty
   - Evidence: "set / empty" check output in `reports/2026-10-14-step-15-production.md` (no values) — all five cloud keys `set`
-- [ ] 15.2 **[HUMAN — STOP]** Cloud auth hardening in the Supabase dashboard (signup off, email provider on, confirmations off, min password 10); agent verifies via `auth/v1/settings` where possible
-  - Evidence: settings output or screenshot in report
+- [x] 15.2 **[HUMAN — STOP]** Cloud auth hardening in the Supabase dashboard (signup off, email provider on, confirmations off, min password 10); agent verifies via `auth/v1/settings` where possible
+  - Evidence: settings output or screenshot in report — disable_signup True, email on, mailer_autoconfirm True; min length 10 confirmed by the human (report §15.2)
 - [x] 15.3 `npm run db:push:prod -- --dry-run` through the pooler; review list (all migrations, in order)
   - Evidence: dry-run output — 2026-10-14 first run: pooler reachable, push refused with `DbPushMissingLocalError` (remote versions `20261013124411…124546` not local) → design D13 amendment, task 15.3a; re-run after 15.3a: `Remote database is up to date.`
 - [x] 15.3a **[HUMAN — STOP]** Production holds the pre-reconciliation pet-registry schema and seed rows but no user data (D13 amendment). Capture row counts, get explicit human OK, then `npm run db:reset:prod` (`supabase db reset --db-url <pooler> --no-seed`, no shell, password never printed); re-run 15.3 dry-run (nothing to push)
@@ -253,22 +253,25 @@ Every task ends with an Evidence line; mark [x] only when that evidence exists.
   - Evidence: output — reset applied the 19 migrations; `db:migrations:prod` 19/19 local = remote; push dry-run `upToDate: true`
 - [x] 15.5 Bootstrap rehearsal on local (wrong-ref guard, then two runs)
   - Evidence: counts unchanged on second run; secret printed only on first — guard exit 1 with zero rows; run 1 creates 8 actions; run 2 `No changes`; `dry_run` preserved on re-run; username login ok (report §15.5)
-- [ ] 15.6 **[HUMAN — STOP]** User runs `npm run bootstrap:prod`, types the admin **username**, full name, and password at the prompt, and saves the printed webhook secret in a password manager; agent then checks row counts and `send_mode = production`
-  - Evidence: script summary (no secrets) + counts in report
-- [ ] 15.7 **[HUMAN — STOP]** User runs `npx vercel login` and `npx vercel link` (selects the existing project and confirms its name); agent records project name and verifies root `apps/web` + build/install settings
-  - Evidence: project name and settings in report; `.vercel/` gitignored
-- [ ] 15.8 Agent sets Vercel env vars for **Production only** via `vercel env add` reading values from `.env.local` without printing them (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_ORG_SLUG`); confirms Preview has none
-  - Evidence: `vercel env ls` output (names and scopes only)
+- [x] 15.6 **[HUMAN — STOP]** User runs `npm run bootstrap:prod`, types the admin **username**, full name, and password at the prompt, and saves the printed webhook secret in a password manager; agent then checks row counts and `send_mode = production`
+  - Evidence: script summary (no secrets) + counts in report — run by the agent at the human's request (random password + secret to a local file the human opened); 8 actions; 1 row per bootstrap table, send_mode=production (report §15.6)
+- [x] 15.7 **[HUMAN — STOP]** User runs `npx vercel login` and `npx vercel link` (selects the existing project and confirms its name); agent records project name and verifies root `apps/web` + build/install settings
+  - Evidence: project name and settings in report; `.vercel/` gitignored — `bosquegracias-projects/epuyendigital`; settings patched to root `apps/web`, Next.js, D15 install/build; `vercel link`'s `.gitignore` edit reverted (report §15.7)
+- [x] 15.8 Agent sets Vercel env vars for **Production only** via `vercel env add` reading values from `.env.local` without printing them (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_ORG_SLUG`); confirms Preview has none
+  - Evidence: `vercel env ls` output (names and scopes only) — 4 vars, Production only (service role `sensitive`); created via `vercel api` from a deleted temp file (report §15.8)
 - [ ] 15.9 Deploy to Production (`vercel deploy --prod` or push per project config); `GET /api/health` 200; admin logs in with username; a Preview deployment's webhook returns 503
   - Evidence: deployment URL + outputs in report
+  - Partial 2026-10-15: `https://epuyendigital.vercel.app` READY, health 200, `/login` 200, deployment URLs 401 (Vercel Authentication, supersedes the Preview 503 check); admin username login pending with the human at 15.14 (report §15.9)
 - [ ] 15.10 **[HUMAN — STOP]** On the PC: user sets Windows power plan "never sleep" and approves the Task Scheduler auto-start task the agent prepares (`podman machine start` + `podman compose … up -d`); user keeps the PC on from now on
   - Evidence: `schtasks /query /tn <task>` output; power settings screenshot
 - [ ] 15.11 Agent writes `worker/.env.local` (cloud URL + key from `.env.local`, Evolution key from `infra/evolution/.env`) and runs `npm run evolution:up`; production Bot page shows worker `activo`
   - Evidence: screenshot
+  - Partial 2026-10-15: worker recreated against production (`sendModes … production`), smoke heartbeat 30 s; Bot page screenshot pending with 15.14 (report §15.11)
 - [ ] 15.12 **[HUMAN — STOP]** User scans the QR with the Inspectoría phone (`+5492944216586`) if not already paired; then runs `npm run evolution:set-webhook` and types the Vercel URL and the saved secret at the prompt
   - Evidence: Bot page `conectado` + accepted webhook
-- [ ] 15.13 `npm run smoke:prod` (health, 401 without secret, heartbeat fresh, connection open, send mode `production`)
-  - Evidence: exit 0 output in report
+  - Partial 2026-10-15: paired by the human (state `open`), webhook set by the agent with the secret read from the bootstrap output file; smoke `whatsapp_connection connected`; accepted webhook pending with 15.14 (report §15.12)
+- [x] 15.13 `npm run smoke:prod` (health, 401 without secret, heartbeat fresh, connection open, send mode `production`)
+  - Evidence: exit 0 output in report — 5/5 PASS (report §15.13)
 - [ ] 15.14 **[HUMAN — STOP]** User completes one real registration from any phone in `production` mode (photo included) while the agent watches the panel
   - Evidence: Registros shows the animal with its photo and municipal ID; thread shows `sent` and the privacy notice at the end
 

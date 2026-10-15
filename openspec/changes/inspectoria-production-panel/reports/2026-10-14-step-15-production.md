@@ -94,3 +94,121 @@ counts after run 2:  identical to run 1
 ```
 
 Extra checks: `send_mode` set to `dry_run`, bootstrap re-run → `No changes`, `send_mode after rerun = dry_run` (kill switch preserved; restored to `production` afterwards). `signInWithPassword(admin@users.epuyen.invalid)` with the anon key → ok; own profile `{"username":"admin","role":"admin","is_active":true}`.
+
+## 15.2 Cloud auth hardening
+
+Human changed the dashboard settings (AskQuestion: «Sí, ya están los 3 cambios»). `GET /auth/v1/settings` (anon key) before → after:
+
+```
+disable_signup      False → True
+external.email      True  → True
+mailer_autoconfirm  False → True   (confirmations off)
+```
+
+`minimum_password_length` is not exposed by that endpoint; set to 10 by the human (confirmed in the same answer).
+
+## 15.6 Production bootstrap
+
+Human decision (AskQuestion): «Usuario `admin` / nombre 'Administrador Municipal' — lo corrés vos con contraseña aleatoria en archivo». The agent ran `npm run bootstrap:prod` with `BOOTSTRAP_CONFIRM_PROJECT_REF`, `BOOTSTRAP_ADMIN_*` from the shell env (password random, never printed); the whole output went to a file outside the repo and OneDrive that the human opened in Notepad to copy the password and the webhook secret. Only non-secret lines were read back:
+
+```
+Target project: ornqhujsmwjaegjadjar (https://ornqhujsmwjaegjadjar.supabase.co)
+Bootstrap OK - admin "admin".
+Applied: create_organization, create_area, create_line, create_settings, create_line_secret, create_admin_user, create_admin_profile, ensure_membership.
+```
+
+Counts (service role, `HEAD count=exact`): `organizations=1 areas=1 whatsapp_lines=1 whatsapp_line_secrets=1 org_settings=1 profiles=1 area_members=1 citizens=0 animals=0 messages=0 jobs=0`; `send_mode=production`, allowlist 0; line `inspectoria` `unknown`; profile `admin admin active=True`.
+
+## 15.7 Vercel link
+
+Human approved the CLI device login (`vercel login`, account `bosquegracias-5646`). The Vercel MCP lists projects but returns 403 for project reads/writes on scope `bosquegracias-projects`, so the CLI was used.
+
+```
+vercel link --yes --project epuyendigital --scope bosquegracias-projects
+✓ Linked          bosquegracias-projects/epuyendigital
+```
+
+`vercel link` appended `VERCEL_OIDC_TOKEN` to root `.env.local` (other keys intact) and `.vercel` + `.env*` to `.gitignore`; the `.gitignore` edit was reverted (`.vercel/` already ignored; `.env*` would hide new `.env.example` files).
+
+Settings found: root `.`, framework `Other`. Patched per D15 (`vercel api PATCH /v9/projects/epuyendigital`):
+
+```
+rootDirectory                   : apps/web
+framework                       : nextjs
+installCommand                  : cd ../.. && npm ci
+buildCommand                    : cd ../.. && npm run build -w @epuyen/web
+outputDirectory                 : (default)
+nodeVersion                     : 24.x
+sourceFilesOutsideRootDirectory : True
+```
+
+## 15.8 Environment variables (Production only)
+
+Created one by one with `vercel api POST /v10/projects/epuyendigital/env` from a temp JSON file built from `.env.local` and deleted right after (values never printed). `vercel env ls`:
+
+```
+AUTH_ORG_SLUG                  Config   Production
+SUPABASE_SERVICE_ROLE_KEY      Secret   Production   (type sensitive)
+NEXT_PUBLIC_SUPABASE_ANON_KEY  Config   Production
+NEXT_PUBLIC_SUPABASE_URL       Config   Production
+```
+
+No Preview or Development entries.
+
+## 15.9 Deploy
+
+`vercel deploy --prod` from the repo root (project not Git-connected, push deferred — design D15 amendment). Two failed builds before the good one:
+
+1. `Module not found: Can't resolve '@/infrastructure/supabase/...'` — the first `.vercelignore` had an unanchored `supabase` pattern; fixed by anchoring repo-root folders with `/`.
+2. `@tailwindcss/oxide`: `Cannot find native binding` (npm optional-deps bug, npm/cli#4828) — `package-lock.json` only held `oxide-win32-x64-msvc`. Re-resolved the `@tailwindcss/postcss` subtree: the diff only adds the 11 other `@tailwindcss/oxide-*` 4.3.3 platform entries.
+
+```
+Production      https://epuyendigital-2ox9c7ehm-bosquegracias-projects.vercel.app
+✓ Compiled successfully … ✓ Generating static pages (16/16)
+▲ Aliased         https://epuyendigital.vercel.app      readyState READY
+```
+
+Probes:
+
+```
+200 https://epuyendigital.vercel.app/api/health  {"ok":true,"service":"epuyen-web",…}
+200 https://epuyendigital.vercel.app/login
+404 POST /api/webhooks/evolution (before bootstrap: no line `inspectoria` yet)
+401 https://epuyendigital-2ox9c7ehm-….vercel.app/api/health  (deployment URLs behind Vercel Authentication; the production alias is public)
+```
+
+Preview deployments sit behind Vercel Authentication and have no Supabase env, so the "Preview webhook returns 503" check is superseded by the 401 from Vercel's protection. Admin username login on production is left to the human (15.14), so the production password never enters the agent session.
+
+## 15.11 Worker on the PC → production
+
+After the Windows reboot the Podman VM has internet again (`curl https://web.whatsapp.com` → 200) and no `54xxx` port exclusions. `worker/.env.local` rewritten from root `.env.local` + `infra/evolution/.env` (keys only checked: `SUPABASE_URL` host `ornqhujsmwjaegjadjar.supabase.co`, others `set`). `evolution:up` kept the old worker container (`podman-compose` does not recreate on env-file changes); `up -d --force-recreate --no-deps epuyen-worker` fixed it:
+
+```
+{"msg":"worker_started","workerId":"pc-inspectoria","version":"0.0.0","sendModes":{"ae8e4e16-…":"production"}}
+```
+
+## 15.12 Pairing and webhook
+
+The Evolution instance `inspectoria` (created during 13.2, `groupsIgnore: true`) was paired by the human with +5492944216586 through a local self-refreshing QR page (QR written to a temp folder, no API key in the page). State `open`. Webhook set by the agent with the secret read from the bootstrap output file (not printed):
+
+```
+Webhook set for instance "inspectoria":
+url: https://epuyendigital.vercel.app/api/webhooks/evolution
+enabled: true
+events: MESSAGES_UPSERT, CONNECTION_UPDATE
+byEvents: false
+base64: false
+headers: x-webhook-secret: ***
+```
+
+## 15.13 Smoke test
+
+```
+Smoke test - https://epuyendigital.vercel.app
+PASS  health                           HTTP 200
+PASS  webhook_rejects_without_secret   HTTP 401
+PASS  worker_heartbeat                 30 s ago
+PASS  whatsapp_connection              connected
+PASS  send_mode                        production
+exit: 0
+```
