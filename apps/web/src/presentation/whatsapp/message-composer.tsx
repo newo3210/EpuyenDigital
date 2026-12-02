@@ -38,6 +38,15 @@ export function MessageComposer({ conversationId, quickReplies = [], canSend = t
           ))}
         </div>
       ) : null}
+      {/* Public document id - optional citizen attach. The server action rejects internal files. */}
+      <label className="flex flex-col gap-1 text-sm">
+        {copy.knowledgeDocumentLabel}
+        <input
+          name="knowledgeDocumentId"
+          placeholder={copy.knowledgeDocumentPlaceholder}
+          className="rounded-lg border border-line bg-surface px-3 py-2"
+        />
+      </label>
       <label className="flex flex-col gap-1 text-sm">
         <span className="sr-only">{copy.label}</span>
         <textarea

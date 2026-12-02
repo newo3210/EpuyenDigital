@@ -204,7 +204,7 @@ export type WorkerStore = {
   }): Promise<void>;
   updateMessageStorage(messageId: string, storagePath: string): Promise<void>;
   listAnimalPhotoPaths(animalId: string): Promise<{ path: string; mime?: string }[]>;
-  readStorage(path: string): Promise<{ bytes: Uint8Array; mime: string }>;
+  readStorage(path: string, options?: { bucket?: string }): Promise<{ bytes: Uint8Array; mime: string }>;
   updateAnimalTraits(params: {
     animalId: string;
     traits: VisionTraits | null;

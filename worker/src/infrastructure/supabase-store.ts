@@ -596,9 +596,10 @@ class SupabaseWorkerStore implements WorkerStore {
     return (data ?? []).map((r) => ({ path: r.storage_path as string }));
   }
 
-  async readStorage(path: string) {
-    const { data, error } = await this.client.storage.from("animal-media").download(path);
-    if (error || !data) throw error ?? new Error("STORAGE_NOT_FOUND");
+  async readStorage(path: string, options?: { bucket?: string }) {
+    const bucket = options?.bucket ?? "animal-media";
+    const { data, error } = await this.client.storage.from(bucket).download(path);
+    if (error || !data) throw new Error("STORAGE_READ_FAILED");
     const bytes = new Uint8Array(await data.arrayBuffer());
     return { bytes, mime: data.type || "application/octet-stream" };
   }

@@ -1,10 +1,9 @@
-import { chunkKnowledgeText, jobPayloadSchema } from "@epuyen/shared";
+import { KNOWLEDGE_DOCS_BUCKET, KNOWLEDGE_EMBEDDING_DIMENSIONS, chunkKnowledgeText, jobPayloadSchema } from "@epuyen/shared";
 import { extractKnowledgeBody } from "../infrastructure/llm/extract-text.js";
+import { logWorkerEvent } from "../infrastructure/log.js";
 import type { JobContext } from "./types.js";
 
-const EMBEDDING_DIMENSIONS = 1536;
-
-// index_document - extract text, chunk, embed when configured, then replace retrieval units.
+// index_document - extract text, chunk, embed when the vector fits, else keep trigram search.
 export async function handleIndexDocument(rawPayload: unknown, ctx: JobContext): Promise<void> {
   const payload = jobPayloadSchema.parse(rawPayload);
   if (payload.type !== "index_document") throw new Error("WRONG_JOB_TYPE");
@@ -20,10 +19,15 @@ export async function handleIndexDocument(rawPayload: unknown, ctx: JobContext):
   let fileBytes: Uint8Array | null = null;
   if (!doc.bodyText?.trim() && doc.storagePath) {
     try {
-      const file = await ctx.store.readStorage(doc.storagePath);
+      const file = await ctx.store.readStorage(doc.storagePath, { bucket: KNOWLEDGE_DOCS_BUCKET });
       fileBytes = file.bytes;
-    } catch {
-      fileBytes = null;
+    } catch (error) {
+      logWorkerEvent("knowledge_storage_read_failed", {
+        documentId: payload.documentId,
+        reason: error instanceof Error ? error.message : "STORAGE_READ_FAILED",
+      });
+      await ctx.store.setKnowledgeIndexStatus?.(payload.documentId, "failed", "STORAGE_READ_FAILED");
+      return;
     }
   }
 
@@ -45,28 +49,45 @@ export async function handleIndexDocument(rawPayload: unknown, ctx: JobContext):
   const pieces = chunkKnowledgeText(extracted.text).map((content, chunkIndex) => ({
     chunkIndex,
     content,
-    metadata: { model: ctx.embedding ? "embed-v1" : "text-split-v1" },
   }));
 
+  let embeddingNote: string | null = null;
   let vectors: number[][] | null = null;
   if (ctx.embedding) {
     try {
       vectors = await ctx.embedding.embed(pieces.map((piece) => piece.content));
-      if (vectors.some((vector) => vector.length !== EMBEDDING_DIMENSIONS)) {
-        await ctx.store.setKnowledgeIndexStatus?.(payload.documentId, "failed", "EMBEDDING_DIMENSIONS");
-        return;
+      if (vectors.some((vector) => vector.length !== KNOWLEDGE_EMBEDDING_DIMENSIONS)) {
+        vectors = null;
+        embeddingNote = "EMBEDDING_DIMENSIONS";
+        logWorkerEvent("embedding_skipped", {
+          documentId: payload.documentId,
+          reason: "EMBEDDING_DIMENSIONS",
+        });
       }
-    } catch {
-      await ctx.store.setKnowledgeIndexStatus?.(payload.documentId, "failed", "EMBEDDING_FAILED");
-      return;
+    } catch (error) {
+      vectors = null;
+      embeddingNote = "EMBEDDING_FAILED";
+      logWorkerEvent("embedding_skipped", {
+        documentId: payload.documentId,
+        reason: error instanceof Error ? error.message : "EMBEDDING_FAILED",
+      });
     }
   }
 
+  const stored = pieces.map((piece) => ({
+    ...piece,
+    metadata: {
+      model: vectors ? "embed-v1" : "text-split-v1",
+      ...(embeddingNote ? { embeddingStatus: embeddingNote } : {}),
+    },
+  }));
+
   await ctx.store.replaceKnowledgeChunks(
     payload.documentId,
-    pieces.map((piece, index) => ({
+    stored.map((piece, index) => ({
       ...piece,
       embedding: vectors?.[index] ?? null,
     })),
   );
+  await ctx.store.setKnowledgeIndexStatus?.(payload.documentId, "ready", embeddingNote);
 }

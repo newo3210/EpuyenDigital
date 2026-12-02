@@ -191,7 +191,9 @@ export const esAR = {
       sending: 'Enviando…',
       sent: 'Mensaje enviado.',
       dryRunSaved: 'Modo dry_run: el mensaje se guardó sin llamar a Evolution.',
-      hint: 'Solo texto en este módulo. Imagen, PDF y audio se suman después.',
+      knowledgeDocumentLabel: 'Documento público (opcional)',
+      knowledgeDocumentPlaceholder: 'Identificador del formulario público',
+      hint: 'Podés sumar el identificador de un documento público marcado para envío. Los archivos internos no salen al vecino.',
       errors: {
         emptyBody: 'Escribí un mensaje antes de enviar.',
         conversationRequired: 'Falta la conversación.',
@@ -695,5 +697,7 @@ export const esAR = {
   outbound: {
     internalFileBlocked: 'No se puede enviar ese documento al vecino. El archivo es de uso interno.',
     publicFileAllowed: 'El documento público puede enviarse al vecino.',
+    publicFileCaption: 'Documento oficial de la Municipalidad de Epuyén.',
+    publicFileQueued: 'El documento público quedó en cola para enviarlo al vecino.',
   },
 } as const;

@@ -418,10 +418,15 @@ export class MemoryWorkerStore implements WorkerStore {
       });
   }
 
-  async readStorage(path: string) {
-    const hit = this.storage.get(path);
-    if (!hit) throw new Error("STORAGE_NOT_FOUND");
-    return hit;
+  async readStorage(path: string, options?: { bucket?: string }) {
+    const bucket = options?.bucket ?? "animal-media";
+    const namespaced = this.storage.get(`${bucket}::${path}`);
+    if (namespaced) return namespaced;
+    if (bucket === "animal-media") {
+      const legacy = this.storage.get(path);
+      if (legacy) return legacy;
+    }
+    throw new Error("STORAGE_NOT_FOUND");
   }
 
   async updateAnimalTraits(params: {

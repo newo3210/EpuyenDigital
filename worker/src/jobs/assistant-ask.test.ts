@@ -71,4 +71,23 @@ describe("handleAssistantAsk", () => {
     expect(result.answerText).toContain("No hay información oficial suficiente");
     expect(result.proposedAttachDocumentIds).toEqual([]);
   });
+
+  it("does not draft again when the panel already recorded the run", async () => {
+    const store = new MemoryWorkerStore();
+    const result = await handleAssistantAsk(
+      {
+        type: "assistant_ask",
+        orgId: store.line.orgId,
+        actorUserId: crypto.randomUUID(),
+        question: "inspeccion edilicia",
+        actorAreaIds: [],
+        actorIsAdmin: false,
+        recordedRunId: crypto.randomUUID(),
+      },
+      ctx(store),
+    );
+    expect(result.enqueueWhatsApp).toBe(false);
+    expect(store.botRuns).toHaveLength(0);
+    expect(store.jobs.filter((job) => job.payload.type === "send_outbound")).toHaveLength(0);
+  });
 });

@@ -6,6 +6,8 @@ import {
   type CitizenUse,
   type KnowledgePolicyDocument,
 } from "../contracts/knowledge-policy.js";
+import { extractJsonFromModelText } from "../infrastructure/openai-compatible.js";
+import { EXTRACTIVE_EXCERPT_MAX } from "./knowledge-storage.js";
 
 // Re-export - bot decision aliases the shared retrieval hit type.
 export type { AudienceKnowledgeHit };
@@ -151,10 +153,7 @@ export function buildDraftUserPrompt(question: string, hits: AudienceKnowledgeHi
 // Parse model JSON - accepts a raw object or a fenced string and rejects invalid shapes.
 export function parseBotDraftLlmOutput(raw: unknown): BotDraftLlmOutput | null {
   try {
-    const value =
-      typeof raw === "string"
-        ? JSON.parse(raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim())
-        : raw;
+    const value = typeof raw === "string" ? extractJsonFromModelText(raw) : raw;
     const parsed = botDraftLlmOutputSchema.safeParse(value);
     return parsed.success ? parsed.data : null;
   } catch {
@@ -171,6 +170,13 @@ type GroundedReply = {
 
 function unique(values: string[]): string[] {
   return values.filter((value, index) => values.indexOf(value) === index);
+}
+
+// Grounded draft - every citation must be one of the retrieved chunks.
+function draftIsGrounded(draft: BotDraftLlmOutput, hits: AudienceKnowledgeHit[]): boolean {
+  if (draft.citationChunkIds.length === 0) return false;
+  const ids = new Set(hits.map((hit) => hit.chunkId));
+  return draft.citationChunkIds.every((id) => ids.has(id));
 }
 
 function titlesForCitizenCite(hits: AudienceKnowledgeHit[]): string[] {
@@ -204,8 +210,11 @@ export function composeGroundedReply(input: {
     score: hit.score,
   }));
 
-  const draftText = input.llmDraft?.answerText.trim() ?? "";
-  const baseText = draftText || best?.content.trim() || "";
+  const grounded = input.llmDraft != null && draftIsGrounded(input.llmDraft, ranked);
+  const usableDraft = grounded ? input.llmDraft : null;
+  const draftText = usableDraft?.answerText.trim() ?? "";
+  const excerpt = (best?.content.trim() ?? "").slice(0, EXTRACTIVE_EXCERPT_MAX);
+  const baseText = draftText || excerpt;
 
   if (input.audience === "citizen") {
     const titles = titlesForCitizenCite(ranked);
@@ -215,7 +224,7 @@ export function composeGroundedReply(input: {
         .filter((hit) => canAttachToCitizen(policyFromHit(hit), now))
         .map((hit) => hit.documentId),
     );
-    const proposed = input.llmDraft?.proposedAttachDocumentIds.filter((id) => allowed.has(id)) ?? [];
+    const proposed = usableDraft?.proposedAttachDocumentIds.filter((id) => allowed.has(id)) ?? [];
     const attachDocumentIds =
       proposed.length > 0 ? unique(proposed) : draftText ? [] : unique([...allowed]).slice(0, 1);
     return { replyText, sources, attachDocumentIds, confidence };
@@ -225,7 +234,7 @@ export function composeGroundedReply(input: {
     canProposeAttachForOperator(policyFromHit(hit), input, now),
   );
   const allowedIds = new Set(allowedAttach.map((hit) => hit.documentId));
-  const proposed = input.llmDraft?.proposedAttachDocumentIds.filter((id) => allowedIds.has(id)) ?? [];
+  const proposed = usableDraft?.proposedAttachDocumentIds.filter((id) => allowedIds.has(id)) ?? [];
   const attachDocumentIds = proposed.length ? unique(proposed) : unique([...allowedIds]).slice(0, 3);
   const replyText = baseText;
   return { replyText, sources, attachDocumentIds, confidence };

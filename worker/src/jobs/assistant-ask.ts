@@ -1,10 +1,13 @@
 import {
+  KNOWLEDGE_EMBEDDING_DIMENSIONS,
   OPERATOR_DRAFT_SYSTEM_PROMPT,
   buildDraftUserPrompt,
   decideBotReply,
+  filterHitsForAudience,
   jobPayloadSchema,
   parseBotDraftLlmOutput,
 } from "@epuyen/shared";
+import { logWorkerEvent } from "../infrastructure/log.js";
 import type { JobContext } from "./types.js";
 
 export type AssistantAskOutcome = {
@@ -28,7 +31,43 @@ export async function handleAssistantAsk(
     throw new Error("BOT_STORE_UNAVAILABLE");
   }
 
-  const hits = await ctx.store.searchKnowledge(payload.orgId, payload.question, 5, {
+  if (payload.recordedRunId) {
+    logWorkerEvent("assistant_ask_already_recorded", { reason: "PANEL_RUN" });
+    return {
+      decision: "answered",
+      answerText: "",
+      sources: [],
+      confidence: null,
+      proposedAttachDocumentIds: [],
+      audience: "operator",
+      enqueueWhatsApp: false,
+    };
+  }
+
+  let queryEmbedding: number[] | null = null;
+  if (ctx.embedding) {
+    try {
+      const [vector] = await ctx.embedding.embed([payload.question]);
+      if (vector && vector.length === KNOWLEDGE_EMBEDDING_DIMENSIONS) {
+        queryEmbedding = vector;
+      } else if (vector) {
+        logWorkerEvent("embedding_skipped", { reason: "EMBEDDING_DIMENSIONS", audience: "operator" });
+      }
+    } catch (error) {
+      logWorkerEvent("embedding_skipped", {
+        reason: error instanceof Error ? error.message : "EMBEDDING_FAILED",
+        audience: "operator",
+      });
+    }
+  }
+
+  const retrieved = await ctx.store.searchKnowledge(payload.orgId, payload.question, 5, {
+    audience: "operator",
+    actorAreaIds: payload.actorAreaIds,
+    actorIsAdmin: payload.actorIsAdmin,
+    queryEmbedding,
+  });
+  const hits = filterHitsForAudience(retrieved, {
     audience: "operator",
     actorAreaIds: payload.actorAreaIds,
     actorIsAdmin: payload.actorIsAdmin,
@@ -44,9 +83,13 @@ export async function handleAssistantAsk(
       });
       llmDraft = parseBotDraftLlmOutput(raw);
       if (llmDraft) model = ctx.chatModel ?? "chat";
-    } catch {
+    } catch (error) {
       llmDraft = null;
       model = "rules+rag";
+      logWorkerEvent("chat_draft_failed", {
+        reason: error instanceof Error ? error.message : "CHAT_FAILED",
+        audience: "operator",
+      });
     }
   }
 

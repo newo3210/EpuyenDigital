@@ -36,6 +36,7 @@ export default async function KnowledgeSettingsPage({ searchParams }: PageProps)
       areas={areas.map((area) => ({ id: area.id, name: area.name }))}
       botPaused={botPaused}
       canPause={operator.role === 'admin'}
+      canSetOrgWide={operator.role === 'admin'}
       filters={params}
     />
   );

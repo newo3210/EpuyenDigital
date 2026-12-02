@@ -1,4 +1,5 @@
-// Text extract - plain files decode as UTF-8; simple PDFs yield literal strings.
+// Text extract - plain files decode as UTF-8. PDF support is literal "(...) Tj" only.
+// Compressed municipal PDFs return PDF_TEXT_UNAVAILABLE. Paste body_text for those files.
 
 function pdfLiteralText(bytes: Uint8Array): string {
   const source = new TextDecoder("latin1").decode(bytes);

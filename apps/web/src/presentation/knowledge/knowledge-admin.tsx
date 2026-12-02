@@ -25,13 +25,21 @@ type KnowledgeAdminProps = {
   areas: AreaOption[];
   botPaused: boolean;
   canPause: boolean;
+  canSetOrgWide: boolean;
   filters: KnowledgeFilters;
 };
 
 const copy = esAR.knowledge;
 
 // Knowledge catalog - area, visibility and use flags for admins and area leads.
-export function KnowledgeAdmin({ documents, areas, botPaused, canPause, filters }: KnowledgeAdminProps) {
+export function KnowledgeAdmin({
+  documents,
+  areas,
+  botPaused,
+  canPause,
+  canSetOrgWide,
+  filters,
+}: KnowledgeAdminProps) {
   const [docState, docAction, docPending] = useActionState<KnowledgeActionState, FormData>(
     upsertKnowledgeDocumentAction,
     {},
@@ -135,8 +143,8 @@ export function KnowledgeAdmin({ documents, areas, botPaused, canPause, filters 
           </label>
           <label className="flex flex-col gap-1 text-sm">
             {copy.areaLabel}
-            <select name="areaId" className="rounded border border-line px-2 py-1">
-              <option value="">{copy.orgWide}</option>
+            <select name="areaId" required={!canSetOrgWide} className="rounded border border-line px-2 py-1">
+              {canSetOrgWide ? <option value="">{copy.orgWide}</option> : null}
               {areas.map((area) => (
                 <option key={area.id} value={area.id}>
                   {area.name}

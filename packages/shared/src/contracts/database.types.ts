@@ -488,7 +488,13 @@ isOneToOne: false
 { Args: { "p_area_id"?: string | null,"p_visibility"?: string | null,"p_is_active"?: boolean | null,"p_index_status"?: string | null,"p_include_org_wide"?: boolean }; Returns: { "result_id": string,"result_title": string,"result_source_kind": string,"result_is_active": boolean,"result_index_status": string,"result_valid_until": string | null,"result_area_id": string | null,"result_updated_at": string,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_share_with_area_ids": string[] }[]
                            },
 "operator_search_knowledge":
-{ Args: { "p_query": string,"p_limit"?: number }; Returns: { "result_chunk_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
+{ Args: { "p_query": string,"p_limit"?: number,"p_query_embedding"?: string | null }; Returns: { "result_chunk_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
+                           },
+"enqueue_citizen_knowledge_send":
+{ Args: { "p_conversation_id": string,"p_document_id": string,"p_text": string }; Returns: { "result_job_id": string,"result_hint": string }[]
+                           },
+"enqueue_assistant_ask":
+{ Args: { "p_question": string,"p_conversation_id"?: string | null,"p_recorded_run_id"?: string | null }; Returns: string
                            },
 "get_knowledge_attach_policy":
 { Args: { "p_document_id": string }; Returns: { "result_id": string,"result_title": string,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_is_active": boolean,"result_valid_until": string | null,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]

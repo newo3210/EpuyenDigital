@@ -238,6 +238,36 @@ describe("filterHitsForAudience and grounded replies", () => {
     expect(reply.attachDocumentIds).toEqual([OBRAS]);
     expect(reply.replyText).toContain("pasos de inspección");
   });
+
+  it("falls back to a short excerpt when the draft cites an unknown chunk", () => {
+    const reply = composeGroundedReply({
+      audience: "operator",
+      hits: [
+        {
+          chunkId: "c1",
+          documentId: OBRAS,
+          title: "Protocolo",
+          content: "Pasos internos de inspección que el personal ya tiene por escrito en el manual municipal.",
+          score: 0.9,
+          visibility: "internal",
+          citizenUse: "none",
+          internalUse: "share_cross_area",
+          areaId: OBRAS,
+          shareWithAreaIds: [SOCIAL],
+        },
+      ],
+      llmDraft: {
+        answerText: "Inventé un plazo de 30 días que no está en el fragmento.",
+        citationChunkIds: ["missing"],
+        proposedAttachDocumentIds: [OBRAS],
+        confidence: 0.9,
+      },
+      actorAreaIds: [SOCIAL],
+      actorIsAdmin: false,
+    });
+    expect(reply.replyText).toContain("Pasos internos de inspección");
+    expect(reply.replyText).not.toContain("30 días");
+  });
 });
 
 describe("LLM prompt and parser", () => {

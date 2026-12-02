@@ -41,9 +41,12 @@ const envSchema = z.object({
   LLM_CHAT_BASE_URL: z.string().url().optional(),
   LLM_CHAT_API_KEY: z.string().optional(),
   LLM_CHAT_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  /** text avoids response_format json_object, which LM Studio often rejects. */
+  LLM_CHAT_RESPONSE_FORMAT: z.enum(["text", "json_object"]).default("text"),
   LLM_EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
   LLM_EMBEDDING_BASE_URL: z.string().url().optional(),
   LLM_EMBEDDING_API_KEY: z.string().optional(),
+  LLM_EMBEDDING_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   BOT_KILL_SWITCH: z
     .string()
     .optional()
@@ -57,6 +60,30 @@ const envSchema = z.object({
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
+
+// LLM client env - chat and embeddings only, so the panel does not require worker boot vars.
+const llmClientEnvSchema = envSchema.pick({
+  LLM_CHAT_BASE_URL: true,
+  LLM_CHAT_API_KEY: true,
+  LLM_CHAT_MODEL: true,
+  LLM_CHAT_TIMEOUT_MS: true,
+  LLM_CHAT_RESPONSE_FORMAT: true,
+  LLM_EMBEDDING_BASE_URL: true,
+  LLM_EMBEDDING_API_KEY: true,
+  LLM_EMBEDDING_MODEL: true,
+  LLM_EMBEDDING_TIMEOUT_MS: true,
+});
+
+export type LlmClientEnv = z.infer<typeof llmClientEnvSchema>;
+
+// parseLlmClientEnv - invalid URLs disable that client instead of failing the request.
+export function parseLlmClientEnv(
+  source: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env,
+): LlmClientEnv {
+  const parsed = llmClientEnvSchema.safeParse(source);
+  if (parsed.success) return parsed.data;
+  return llmClientEnvSchema.parse({});
+}
 
 // parseEnv - parse and type process.env (or a provided record)
 export function parseEnv(source: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env): AppEnv {

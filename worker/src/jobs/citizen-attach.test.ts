@@ -1,3 +1,4 @@
+import { KNOWLEDGE_DOCS_BUCKET } from "@epuyen/shared";
 import { describe, expect, it } from "vitest";
 import { MemoryEvolutionClient } from "../infrastructure/evolution/client.js";
 import { MemoryWorkerStore } from "../infrastructure/memory-store.js";
@@ -28,7 +29,7 @@ describe("citizen knowledge attach on send_outbound", () => {
       orgId: store.line.orgId,
       title: "Interno",
       bodyText: null,
-      storagePath: "interno.pdf",
+      storagePath: `${store.line.orgId}/interno.pdf`,
       isActive: true,
       visibility: "internal",
       citizenUse: "none",
@@ -41,7 +42,7 @@ describe("citizen knowledge attach on send_outbound", () => {
         phone: "5492944000003",
         text: "adjunto",
         knowledgeDocumentId: DOC,
-        mediaPath: "interno.pdf",
+        mediaPath: "otro-archivo.pdf",
       },
       ctx(store, evolution),
     );
@@ -58,11 +59,17 @@ describe("citizen knowledge attach on send_outbound", () => {
       orgId: store.line.orgId,
       title: "Formulario",
       bodyText: null,
-      storagePath: "form.pdf",
+      storagePath: `${store.line.orgId}/form.pdf`,
       isActive: true,
       visibility: "public_guidance",
       citizenUse: "attach",
       internalUse: "attach",
+    });
+    const storagePath = `${store.line.orgId}/form.pdf`;
+    const bytes = new TextEncoder().encode("formulario-publico");
+    store.storage.set(`${KNOWLEDGE_DOCS_BUCKET}::${storagePath}`, {
+      bytes,
+      mime: "application/pdf",
     });
     await handleSendOutbound(
       {
@@ -71,10 +78,31 @@ describe("citizen knowledge attach on send_outbound", () => {
         phone: "5492944000003",
         text: "formulario",
         knowledgeDocumentId: DOC,
-        mediaPath: "form.pdf",
+        mediaPath: "otro-archivo.pdf",
       },
       ctx(store, evolution),
     );
     expect(evolution.sent).toHaveLength(1);
+    expect(evolution.sent[0]?.byteLength).toBe(bytes.byteLength);
+    expect(evolution.sent[0]?.fileName).toBe("form.pdf");
+    expect(evolution.sent[0]?.mediaPath).toBeUndefined();
+  });
+
+  it("blocks a storage key that has no knowledge document id", async () => {
+    const store = new MemoryWorkerStore();
+    store.settings.sendMode = "production";
+    const evolution = new MemoryEvolutionClient();
+    await handleSendOutbound(
+      {
+        type: "send_outbound",
+        lineId: store.line.id,
+        phone: "5492944000003",
+        text: "adjunto",
+        mediaPath: `${store.line.orgId}/huerfano.pdf`,
+      },
+      ctx(store, evolution),
+    );
+    expect(evolution.sent).toHaveLength(0);
+    expect(store.outbounds[0]?.deliveryStatus).toBe("blocked");
   });
 });

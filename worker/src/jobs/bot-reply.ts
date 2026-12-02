@@ -4,6 +4,7 @@ import {
   buildDraftUserPrompt,
   canAttachToCitizen,
   decideBotReply,
+  filterHitsForAudience,
   extractProposedFields,
   isWithinBusinessHours,
   jobPayloadSchema,
@@ -11,6 +12,7 @@ import {
   policyFromHit,
   type BusinessHours,
 } from "@epuyen/shared";
+import { logWorkerEvent } from "../infrastructure/log.js";
 import type { JobContext } from "./types.js";
 
 // bot_reply - mesa RAG decision tree; silent when pet session or human owns the thread.
@@ -65,11 +67,15 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
     try {
       const [vector] = await ctx.embedding.embed([query]);
       queryEmbedding = vector ?? null;
-    } catch {
+    } catch (error) {
       queryEmbedding = null;
+      logWorkerEvent("embedding_skipped", {
+        reason: error instanceof Error ? error.message : "EMBEDDING_FAILED",
+        audience: "citizen",
+      });
     }
   }
-  const hits =
+  const retrieved =
     query && store.searchKnowledge
       ? await store.searchKnowledge(payload.orgId, query, 5, {
           audience: "citizen",
@@ -78,6 +84,11 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
           queryEmbedding,
         })
       : [];
+  const hits = filterHitsForAudience(retrieved, {
+    audience: "citizen",
+    actorAreaIds: [],
+    actorIsAdmin: false,
+  });
 
   let llmDraft = null;
   let model = "rules+rag";
@@ -89,9 +100,13 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
       });
       llmDraft = parseBotDraftLlmOutput(raw);
       if (llmDraft) model = ctx.chatModel ?? "chat";
-    } catch {
+    } catch (error) {
       llmDraft = null;
       model = "rules+rag";
+      logWorkerEvent("chat_draft_failed", {
+        reason: error instanceof Error ? error.message : "CHAT_FAILED",
+        audience: "citizen",
+      });
     }
   }
 
@@ -185,7 +200,6 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
       phone: message.phoneNormalized,
       text: `Documento oficial: ${hit.title}`.slice(0, 4096),
       senderKind: "bot",
-      mediaPath: hit.storagePath,
       knowledgeDocumentId: documentId,
     });
   }

@@ -60,6 +60,7 @@ async function main() {
           apiKey: chatApiKey,
           model: env.LLM_CHAT_MODEL,
           timeoutMs: env.LLM_CHAT_TIMEOUT_MS,
+          responseFormat: env.LLM_CHAT_RESPONSE_FORMAT,
         })
       : null;
   const embedding =
@@ -68,7 +69,7 @@ async function main() {
           baseUrl: embeddingBaseUrl,
           apiKey: embeddingApiKey,
           model: env.LLM_EMBEDDING_MODEL,
-          timeoutMs: env.LLM_CHAT_TIMEOUT_MS,
+          timeoutMs: env.LLM_EMBEDDING_TIMEOUT_MS,
         })
       : null;
 

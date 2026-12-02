@@ -13,8 +13,11 @@ export type EvolutionClient = {
   sendImage(params: {
     instance: string;
     phone: string;
-    mediaPath: string;
     caption?: string;
+    mediaPath?: string;
+    mediaBytes?: Uint8Array;
+    mime?: string;
+    fileName?: string;
   }): Promise<{ externalId: string }>;
   downloadMedia(url: string): Promise<{ bytes: Uint8Array; mime: string }>;
 };
@@ -24,7 +27,13 @@ function guessMime(filePath: string): string {
   if (ext === ".png") return "image/png";
   if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
   if (ext === ".webp") return "image/webp";
+  if (ext === ".pdf") return "application/pdf";
+  if (ext === ".txt") return "text/plain";
   return "application/octet-stream";
+}
+
+function evolutionMediaType(mime: string): "image" | "document" {
+  return mime.startsWith("image/") ? "image" : "document";
 }
 
 // HttpEvolutionClient - Evolution API v2 HTTP adapter
@@ -72,15 +81,20 @@ export class HttpEvolutionClient implements EvolutionClient {
     return { externalId: json.key?.id ?? `out-${Date.now()}` };
   }
 
-  // sendImage - Evolution sendMedia with local file as base64
+  // sendImage - Evolution sendMedia. Bytes win; mediaPath is only a local bundled file.
   async sendImage(params: {
     instance: string;
     phone: string;
-    mediaPath: string;
     caption?: string;
+    mediaPath?: string;
+    mediaBytes?: Uint8Array;
+    mime?: string;
+    fileName?: string;
   }): Promise<{ externalId: string }> {
-    const bytes = await readFile(params.mediaPath);
-    const mime = guessMime(params.mediaPath);
+    const bytes = params.mediaBytes ?? (params.mediaPath ? await readFile(params.mediaPath) : null);
+    if (!bytes) throw new Error("EVOLUTION_MEDIA_MISSING");
+    const fileName = params.fileName ?? (params.mediaPath ? path.basename(params.mediaPath) : "documento");
+    const mime = params.mime ?? guessMime(fileName);
     const endpoint = `${this.baseUrl}/message/sendMedia/${params.instance}`;
     const res = await fetch(endpoint, {
       method: "POST",
@@ -90,11 +104,11 @@ export class HttpEvolutionClient implements EvolutionClient {
       },
       body: JSON.stringify({
         number: params.phone,
-        mediatype: "image",
+        mediatype: evolutionMediaType(mime),
         mimetype: mime,
         caption: params.caption ?? "",
         media: Buffer.from(bytes).toString("base64"),
-        fileName: path.basename(params.mediaPath),
+        fileName,
       }),
     });
     if (!res.ok) {
@@ -124,6 +138,8 @@ export class MemoryEvolutionClient implements EvolutionClient {
     text: string;
     buttons?: { id: string; label: string }[];
     mediaPath?: string;
+    fileName?: string;
+    byteLength?: number;
   }> = [];
   media = new Map<string, { bytes: Uint8Array; mime: string }>();
 
@@ -140,13 +156,18 @@ export class MemoryEvolutionClient implements EvolutionClient {
   async sendImage(params: {
     instance: string;
     phone: string;
-    mediaPath: string;
     caption?: string;
+    mediaPath?: string;
+    mediaBytes?: Uint8Array;
+    mime?: string;
+    fileName?: string;
   }): Promise<{ externalId: string }> {
     this.sent.push({
       phone: params.phone,
       text: params.caption ?? "",
       mediaPath: params.mediaPath,
+      fileName: params.fileName,
+      byteLength: params.mediaBytes?.byteLength,
     });
     return { externalId: `mem-img-${this.sent.length}` };
   }

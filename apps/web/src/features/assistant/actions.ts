@@ -1,9 +1,14 @@
 'use server';
 
 import {
+  KNOWLEDGE_EMBEDDING_DIMENSIONS,
   OPERATOR_DRAFT_SYSTEM_PROMPT,
   buildDraftUserPrompt,
+  completeOpenAiJson,
+  embedOpenAiTexts,
+  filterHitsForAudience,
   parseBotDraftLlmOutput,
+  parseLlmClientEnv,
   type AudienceKnowledgeHit,
   type KnowledgeVisibility,
   type CitizenUse,
@@ -27,30 +32,51 @@ function readText(formData: FormData, key: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-// Optional panel LLM - same OpenAI-compatible endpoint as the worker, skipped when unset.
+// Assistant log - reason codes only. Document text stays out of the log.
+function logAssistant(reason: string) {
+  console.error(JSON.stringify({ msg: 'assistant_chat_failed', reason }));
+}
+
+// Panel LLM - timeout and env contract. JSON is parsed from the message content.
 async function draftWithConfiguredModel(question: string, hits: AudienceKnowledgeHit[]) {
-  const baseUrl = process.env.LLM_CHAT_BASE_URL;
-  const apiKey = process.env.LLM_CHAT_API_KEY;
-  if (!baseUrl || !apiKey || hits.length === 0) return null;
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
+  const env = parseLlmClientEnv(process.env);
+  if (!env.LLM_CHAT_BASE_URL || !env.LLM_CHAT_API_KEY || hits.length === 0) return null;
+  const raw = await completeOpenAiJson(
+    {
+      baseUrl: env.LLM_CHAT_BASE_URL,
+      apiKey: env.LLM_CHAT_API_KEY,
+      model: env.LLM_CHAT_MODEL,
+      timeoutMs: env.LLM_CHAT_TIMEOUT_MS,
+      responseFormat: env.LLM_CHAT_RESPONSE_FORMAT,
     },
-    body: JSON.stringify({
-      model: process.env.LLM_CHAT_MODEL || 'gpt-4o-mini',
-      temperature: 0.2,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: OPERATOR_DRAFT_SYSTEM_PROMPT },
-        { role: 'user', content: buildDraftUserPrompt(question, hits) },
-      ],
-    }),
-  });
-  if (!response.ok) return null;
-  const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  return parseBotDraftLlmOutput(json.choices?.[0]?.message?.content ?? '');
+    {
+      system: OPERATOR_DRAFT_SYSTEM_PROMPT,
+      user: buildDraftUserPrompt(question, hits),
+    },
+  );
+  return parseBotDraftLlmOutput(raw);
+}
+
+// Query embedding - only a 1536-vector is sent. Other sizes stay on trigram search.
+async function embedQuestion(question: string): Promise<string | null> {
+  const env = parseLlmClientEnv(process.env);
+  const baseUrl = env.LLM_EMBEDDING_BASE_URL || env.LLM_CHAT_BASE_URL;
+  const apiKey = env.LLM_EMBEDDING_API_KEY || env.LLM_CHAT_API_KEY;
+  if (!baseUrl || !apiKey) return null;
+  const [vector] = await embedOpenAiTexts(
+    {
+      baseUrl,
+      apiKey,
+      model: env.LLM_EMBEDDING_MODEL,
+      timeoutMs: env.LLM_EMBEDDING_TIMEOUT_MS,
+    },
+    [question],
+  );
+  if (!vector || vector.length !== KNOWLEDGE_EMBEDDING_DIMENSIONS) {
+    logAssistant(vector ? 'EMBEDDING_DIMENSIONS' : 'EMBEDDING_SHAPE');
+    return null;
+  }
+  return JSON.stringify(vector);
 }
 
 // askAssistantAction - operator retrieval in the panel. It records a run and does not send WhatsApp.
@@ -62,9 +88,17 @@ export async function askAssistantAction(
   const question = readText(formData, 'question')?.trim() ?? '';
   if (question.length < 2) return { status: 'error', message: esAR.assistant.errors.required };
   const supabase = await createServerSupabase();
+  let queryEmbedding: string | null = null;
+  try {
+    queryEmbedding = await embedQuestion(question);
+  } catch (error) {
+    queryEmbedding = null;
+    logAssistant(error instanceof Error ? error.message : 'EMBEDDING_FAILED');
+  }
   const { data, error } = await supabase.rpc('operator_search_knowledge', {
     p_query: question,
     p_limit: 5,
+    p_query_embedding: queryEmbedding,
   });
   if (error) return { status: 'error', message: esAR.assistant.errors.failed };
   const { data: memberships } = await supabase
@@ -86,26 +120,33 @@ export async function askAssistantAction(
     storagePath: row.result_storage_path,
     isActive: true,
   }));
+  const visibleHits = filterHitsForAudience(hits, {
+    audience: 'operator',
+    actorAreaIds,
+    actorIsAdmin: operator.role === 'admin',
+  });
   let llmDraft = null;
   try {
-    llmDraft = await draftWithConfiguredModel(question, hits);
-  } catch {
+    llmDraft = await draftWithConfiguredModel(question, visibleHits);
+  } catch (error) {
     llmDraft = null;
+    logAssistant(error instanceof Error ? error.message : 'CHAT_FAILED');
   }
   const result = runOperatorAsk({
     question,
-    hits,
+    hits: visibleHits,
     llmDraft,
     actorAreaIds,
     actorIsAdmin: operator.role === 'admin',
   });
   const conversationId = readText(formData, 'conversationId') || null;
-  await supabase.rpc('record_operator_assistant_run', {
+  const env = parseLlmClientEnv(process.env);
+  const recorded = await supabase.rpc('record_operator_assistant_run', {
     p_decision: result.decision,
     p_answer: result.answerText,
     p_sources: result.sources,
     p_confidence: result.confidence,
-    p_model: llmDraft ? process.env.LLM_CHAT_MODEL || 'chat' : 'rules+rag',
+    p_model: llmDraft ? env.LLM_CHAT_MODEL : 'rules+rag',
     p_conversation_id: conversationId,
     p_handoff_reason:
       result.decision === 'handoff'
@@ -114,6 +155,18 @@ export async function askAssistantAction(
           : 'empty_knowledge'
         : null,
   });
+  if (recorded.error || !recorded.data) {
+    return { status: 'error', message: esAR.assistant.errors.failed };
+  }
+  const queued = await supabase.rpc('enqueue_assistant_ask', {
+    p_question: question,
+    p_conversation_id: conversationId,
+    p_recorded_run_id: recorded.data,
+  });
+  if (queued.error) {
+    logAssistant('ASSISTANT_ENQUEUE_FAILED');
+    return { status: 'error', message: esAR.assistant.errors.failed };
+  }
   return {
     status: 'ok',
     message: result.answerText,
