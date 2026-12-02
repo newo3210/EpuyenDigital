@@ -1,4 +1,12 @@
-// Mesa bot decision tree - pure rules for silent / privacy / hours / RAG / handoff.
+import {
+  CANNOT_ANSWER_FROM_KNOWLEDGE,
+  composeGroundedReply,
+  filterHitsForAudience,
+  type AudienceKnowledgeHit,
+} from "./audience-policy.js";
+import type { Audience, BotDraftLlmOutput } from "../contracts/knowledge-policy.js";
+
+// Mesa bot decision tree - pure rules for silent / privacy / hours / audience-filtered RAG.
 
 export type BotDecisionKind = "answered" | "asked_clarification" | "handoff" | "silent";
 
@@ -11,13 +19,8 @@ export type HandoffReason =
   | "kill_switch"
   | "paused";
 
-export type KnowledgeHit = {
-  chunkId: string;
-  documentId: string;
-  title: string;
-  content: string;
-  score: number;
-};
+// Retrieval hit - chunk text plus optional audience policy from search.
+export type KnowledgeHit = AudienceKnowledgeHit;
 
 export type BotDecisionInput = {
   killSwitch: boolean;
@@ -35,6 +38,10 @@ export type BotDecisionInput = {
   hits: KnowledgeHit[];
   confidenceThreshold: number;
   handoffAckSent: boolean;
+  audience?: Audience;
+  actorAreaIds?: string[];
+  actorIsAdmin?: boolean;
+  llmDraft?: BotDraftLlmOutput | null;
 };
 
 export type BotDecisionResult =
@@ -46,6 +53,8 @@ export type BotDecisionResult =
       confidence: number;
       sources: Array<{ documentId: string; title: string; chunkId: string; score: number }>;
       sendHandoffAck: boolean;
+      attachDocumentIds: string[];
+      audience: Audience;
     };
 
 const SENSITIVE =
@@ -54,8 +63,66 @@ const HUMAN_REQUEST =
   /\b(hablar\s+con\s+(alguien|una?\s+persona|un\s+operador|un\s+humano)|quiero\s+una?\s+persona|pasar\s+con\s+operador)\b/i;
 const AFFIRM = /^(si|sí|ok|dale|confirmo|correcto)\b/i;
 
-// decideBotReply - apply D1 silent rules then privacy, hours, RAG, clarify, handoff.
+type Spoken = Exclude<BotDecisionResult, { decision: "silent" }>;
+
+// Citizen spoken result - shared fields so every public reply carries audience and no stray files.
+function citizenSpoken(
+  partial: Omit<Spoken, "audience" | "attachDocumentIds"> & { attachDocumentIds?: string[] },
+): Spoken {
+  return {
+    ...partial,
+    audience: "citizen",
+    attachDocumentIds: partial.attachDocumentIds ?? [],
+  };
+}
+
+// Operator answer - panel draft from policy-filtered hits. It does not apply WhatsApp silence rules.
+function decideOperatorReply(input: BotDecisionInput): BotDecisionResult {
+  const actor = {
+    audience: "operator" as const,
+    actorAreaIds: input.actorAreaIds ?? [],
+    actorIsAdmin: Boolean(input.actorIsAdmin),
+  };
+  const hits = filterHitsForAudience(input.hits, actor);
+  const grounded = composeGroundedReply({
+    audience: "operator",
+    hits,
+    llmDraft: input.llmDraft ?? null,
+    actorAreaIds: actor.actorAreaIds,
+    actorIsAdmin: actor.actorIsAdmin,
+  });
+
+  if (hits.length === 0 || grounded.confidence < input.confidenceThreshold) {
+    return {
+      decision: "handoff",
+      handoffReason: hits.length === 0 ? "empty_knowledge" : "low_confidence",
+      replyText: CANNOT_ANSWER_FROM_KNOWLEDGE,
+      confidence: grounded.confidence,
+      sources: hits.length === 0 ? [] : grounded.sources,
+      sendHandoffAck: false,
+      attachDocumentIds: [],
+      audience: "operator",
+    };
+  }
+
+  return {
+    decision: "answered",
+    handoffReason: null,
+    replyText: grounded.replyText,
+    confidence: grounded.confidence,
+    sources: grounded.sources,
+    sendHandoffAck: false,
+    attachDocumentIds: grounded.attachDocumentIds,
+    audience: "operator",
+  };
+}
+
+// decideBotReply - citizen WhatsApp gates, then audience-filtered RAG. Operator skips the channel gates.
 export function decideBotReply(input: BotDecisionInput): BotDecisionResult {
+  if ((input.audience ?? "citizen") === "operator") {
+    return decideOperatorReply(input);
+  }
+
   if (input.killSwitch) {
     return { decision: "silent", handoffReason: "kill_switch" };
   }
@@ -76,29 +143,29 @@ export function decideBotReply(input: BotDecisionInput): BotDecisionResult {
   }
 
   if (!input.privacyNoticeSent) {
-    return {
+    return citizenSpoken({
       decision: "answered",
       handoffReason: null,
       replyText: input.privacyNoticeText,
       confidence: 1,
       sources: [],
       sendHandoffAck: false,
-    };
+    });
   }
 
   if (!input.withinBusinessHours) {
-    return {
+    return citizenSpoken({
       decision: "handoff",
       handoffReason: "out_of_hours",
       replyText: input.outOfHoursMessage,
       confidence: 0,
       sources: [],
       sendHandoffAck: !input.handoffAckSent,
-    };
+    });
   }
 
   if (HUMAN_REQUEST.test(text)) {
-    return {
+    return citizenSpoken({
       decision: "handoff",
       handoffReason: "citizen_requested",
       replyText:
@@ -106,11 +173,11 @@ export function decideBotReply(input: BotDecisionInput): BotDecisionResult {
       confidence: 1,
       sources: [],
       sendHandoffAck: !input.handoffAckSent,
-    };
+    });
   }
 
   if (SENSITIVE.test(text)) {
-    return {
+    return citizenSpoken({
       decision: "handoff",
       handoffReason: "sensitive_topic",
       replyText:
@@ -118,12 +185,18 @@ export function decideBotReply(input: BotDecisionInput): BotDecisionResult {
       confidence: 1,
       sources: [],
       sendHandoffAck: !input.handoffAckSent,
-    };
+    });
   }
 
-  if (input.hits.length === 0) {
+  const hits = filterHitsForAudience(input.hits, {
+    audience: "citizen",
+    actorAreaIds: [],
+    actorIsAdmin: false,
+  });
+
+  if (hits.length === 0) {
     if (!input.awaitingClarification && text.length > 0 && !AFFIRM.test(text)) {
-      return {
+      return citizenSpoken({
         decision: "asked_clarification",
         handoffReason: null,
         replyText:
@@ -131,9 +204,9 @@ export function decideBotReply(input: BotDecisionInput): BotDecisionResult {
         confidence: 0,
         sources: [],
         sendHandoffAck: false,
-      };
+      });
     }
-    return {
+    return citizenSpoken({
       decision: "handoff",
       handoffReason: "empty_knowledge",
       replyText:
@@ -141,55 +214,49 @@ export function decideBotReply(input: BotDecisionInput): BotDecisionResult {
       confidence: 0,
       sources: [],
       sendHandoffAck: !input.handoffAckSent,
-    };
+    });
   }
 
-  const best = [...input.hits].sort((a, b) => b.score - a.score)[0]!;
-  const confidence = Math.min(1, Math.max(0, best.score));
-  const sources = input.hits.slice(0, 3).map((hit) => ({
-    documentId: hit.documentId,
-    title: hit.title,
-    chunkId: hit.chunkId,
-    score: hit.score,
-  }));
+  const grounded = composeGroundedReply({
+    audience: "citizen",
+    hits,
+    llmDraft: input.llmDraft ?? null,
+    actorAreaIds: [],
+    actorIsAdmin: false,
+  });
 
-  if (confidence < input.confidenceThreshold) {
+  if (grounded.confidence < input.confidenceThreshold) {
     if (!input.awaitingClarification) {
-      return {
+      return citizenSpoken({
         decision: "asked_clarification",
         handoffReason: null,
         replyText:
           "No estoy seguro de haber entendido bien. ¿Podés reformular tu consulta con más detalle?",
-        confidence,
-        sources,
+        confidence: grounded.confidence,
+        sources: grounded.sources,
         sendHandoffAck: false,
-      };
+      });
     }
-    return {
+    return citizenSpoken({
       decision: "handoff",
       handoffReason: "low_confidence",
       replyText:
         "Prefiero pasarte con una persona para no darte información incorrecta.",
-      confidence,
-      sources,
+      confidence: grounded.confidence,
+      sources: grounded.sources,
       sendHandoffAck: !input.handoffAckSent,
-    };
+    });
   }
 
-  const citation = sources
-    .map((source) => source.title)
-    .filter((value, index, all) => all.indexOf(value) === index)
-    .slice(0, 2)
-    .join("; ");
-
-  return {
+  return citizenSpoken({
     decision: "answered",
     handoffReason: null,
-    replyText: `${best.content.trim()}\n\nFuente: ${citation || "documentación municipal"}`,
-    confidence,
-    sources,
+    replyText: grounded.replyText,
+    confidence: grounded.confidence,
+    sources: grounded.sources,
     sendHandoffAck: false,
-  };
+    attachDocumentIds: grounded.attachDocumentIds,
+  });
 }
 
 // extractProposedFields - propose citizen fields for a later confirmation turn (D6).

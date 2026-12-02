@@ -18,19 +18,33 @@ export const downloadMediaJobSchema = z.object({
   sessionId: z.string().uuid().optional(),
 });
 
-export const sendOutboundJobSchema = z.object({
-  type: z.literal("send_outbound"),
-  lineId: z.string().uuid(),
-  phone: z.string().regex(/^549\d+$/),
-  text: z.string().min(1).max(4096),
-  buttons: z
-    .array(z.object({ id: z.string(), label: z.string() }))
-    .max(3)
-    .optional(),
-  /** Absolute or worker-relative path to an image file (e.g. location help) */
-  mediaPath: z.string().min(1).optional(),
-  senderKind: z.enum(["bot", "operator", "system"]).optional(),
-});
+// Local asset path - bundled files such as the location-help image. Storage keys are not local paths.
+export function isBundledLocalMediaPath(mediaPath: string): boolean {
+  return mediaPath.startsWith("/") || mediaPath.startsWith("\\") || /^[A-Za-z]:[\\/]/.test(mediaPath);
+}
+
+// Outbound job - knowledge files require a document id. A bare storage key is rejected.
+export const sendOutboundJobSchema = z
+  .object({
+    type: z.literal("send_outbound"),
+    lineId: z.string().uuid(),
+    phone: z.string().regex(/^549\d+$/),
+    text: z.string().min(1).max(4096),
+    buttons: z
+      .array(z.object({ id: z.string(), label: z.string() }))
+      .max(3)
+      .optional(),
+    /** Absolute path of a bundled local asset. Knowledge files must not use this field. */
+    mediaPath: z.string().min(1).optional(),
+    senderKind: z.enum(["bot", "operator", "system"]).optional(),
+    /** Knowledge document to attach. The worker loads storage_path from the row. */
+    knowledgeDocumentId: z.string().uuid().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.mediaPath && !value.knowledgeDocumentId && !isBundledLocalMediaPath(value.mediaPath)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "ORPHAN_MEDIA_PATH" });
+    }
+  });
 
 export const analyzeTraitsJobSchema = z.object({
   type: z.literal("analyze_traits"),
@@ -58,6 +72,20 @@ export const indexDocumentJobSchema = z.object({
   orgId: z.string().uuid(),
 });
 
+// Assistant ask - panel operator question. It must not send WhatsApp by itself.
+export const assistantAskJobSchema = z.object({
+  type: z.literal("assistant_ask"),
+  orgId: z.string().uuid(),
+  actorUserId: z.string().uuid(),
+  question: z.string().min(1).max(4000),
+  actorAreaIds: z.array(z.string().uuid()).default([]),
+  actorIsAdmin: z.boolean().default(false),
+  conversationId: z.string().uuid().nullable().optional(),
+  taskId: z.string().uuid().nullable().optional(),
+  /** Set when the panel already recorded the run. The worker must not draft again. */
+  recordedRunId: z.string().uuid().nullable().optional(),
+});
+
 export const transcribeAudioJobSchema = z.object({
   type: z.literal("transcribe_audio"),
   messageId: z.string().uuid(),
@@ -73,7 +101,7 @@ export const summarizeMediaJobSchema = z.object({
   conversationId: z.string().uuid(),
 });
 
-export const jobPayloadSchema = z.discriminatedUnion("type", [
+export const jobPayloadSchema = z.union([
   processInboundJobSchema,
   downloadMediaJobSchema,
   sendOutboundJobSchema,
@@ -83,6 +111,7 @@ export const jobPayloadSchema = z.discriminatedUnion("type", [
   indexDocumentJobSchema,
   transcribeAudioJobSchema,
   summarizeMediaJobSchema,
+  assistantAskJobSchema,
 ]);
 
 export type JobPayload = z.infer<typeof jobPayloadSchema>;

@@ -9,6 +9,7 @@ import { loadDecryptedLineCredentials } from '@/infrastructure/repositories/what
 import { createAdminSupabase } from '@/infrastructure/supabase/admin';
 import { createServerSupabase } from '@/infrastructure/supabase/server';
 import { mapInboxError } from '@/features/inbox/map-error';
+import { sendCitizenKnowledgeFileAction } from './knowledge-attach-action';
 import { sendOperatorText } from './send-text';
 
 export type ComposerState = {
@@ -30,6 +31,11 @@ export async function sendComposerTextAction(
   formData: FormData,
 ): Promise<ComposerState> {
   const operator = await requirePageRole(['admin', 'area_lead', 'operator']);
+  const knowledgeDocumentId = readOptionalText(formData, 'knowledgeDocumentId')?.trim();
+  if (knowledgeDocumentId) {
+    const attached = await sendCitizenKnowledgeFileAction({}, formData);
+    return { status: attached.status, message: attached.message };
+  }
   const supabase = await createServerSupabase();
   const admin = createAdminSupabase();
   const conversationId = readOptionalText(formData, 'conversationId');

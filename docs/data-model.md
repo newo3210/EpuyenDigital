@@ -171,14 +171,17 @@ Las transiciones (`create_task`, `claim_task`, `delegate_task`, `accept_task`, `
 
 ## 7. Bot y conocimiento
 
-### `knowledge_documents` [implementado — chatbot-llm]
-`title`, `source_kind (pdf|text|faq|url)`, `storage_path`, `area_id null`, `is_active`, `valid_until null`, `indexed_at`, `index_status`.
+### `knowledge_documents` [implementado — audience-aware]
+`title`, `source_kind (pdf|text|faq|url)`, `storage_path`, `area_id null` (null = catálogo de toda la organización), `is_active`, `valid_until null`, `indexed_at`, `index_status`, `visibility (public_guidance|internal|restricted)`, `citizen_use (none|summarize_only|cite_title|attach)`, `internal_use (summarize|cite|attach|share_cross_area)`, `share_with_area_ids uuid[]`. Check: `citizen_use=attach` solo con `visibility=public_guidance`. Escritura por RPC para admin y referente de área.
 
-### `knowledge_chunks` [implementado — chatbot-llm]
-`document_id`, `chunk_index`, `content`, `embedding vector(1536)`, `metadata jsonb` (página, sección). Retrieval text/trgm fallback when cosine unavailable.
+### `knowledge_chunks` [implementado — audience-aware]
+`document_id`, `chunk_index`, `content`, `embedding vector(1536)`, `metadata jsonb`. `search_knowledge_chunks` prefiere coseno cuando hay embedding y, si no, trigram. Siempre aplica la audiencia. El ciudadano no recibe documentos internos ni restringidos.
 
-### `bot_runs` [implementado — chatbot-llm]
-`conversation_id`, `trigger_message_id`, `decision bot_decision`, `answer`, `sources jsonb` (chunks citados), `confidence numeric`, `handoff_reason handoff_reason null`, `suggested_area_id`, `topic`, `urgency`, `extracted_fields jsonb`, `model`, `latency_ms`, `tokens_in`, `tokens_out`.
+### `knowledge_links` [implementado — audience-aware]
+Vínculo de un documento compartible con `note_id` y/o `task_id`. No genera un envío de WhatsApp.
+
+### `bot_runs` [implementado — audience-aware]
+`conversation_id` nullable para el asistente interno, `audience (citizen|operator)`, `actor_user_id`, `trigger_message_id`, `decision bot_decision`, `answer`, `sources jsonb`, `confidence numeric`, `handoff_reason`, `model`, `latency_ms`. Una corrida ciudadana exige conversación. El rol `authenticated` no tiene `SELECT`. El hilo usa `list_bot_runs` (solo `citizen`). El historial del asistente usa `list_operator_assistant_runs` (el autor, o admin y soporte).
 
 ## 8. Operación
 
@@ -225,6 +228,10 @@ Las transiciones (`create_task`, `claim_task`, `delegate_task`, `accept_task`, `
 | `task_event` | `CREATED`, `CLAIMED`, `DELEGATED`, `ACCEPTED`, `REJECTED`, `STATUS_CHANGED`, `DUE_CHANGED`, `NOTE_ADDED`, `COMPLETED`, `CANCELLED`, `FAILED`, `REOPENED`, `ABANDONED`, `EXTERNAL_NOTIFIED`, `EXTERNAL_REPLIED`, `BOT_CREATED` |
 | `note_kind` | `observation`, `status_update`, `system`, `audit`, `bot_summary` |
 | `bot_decision` | `answered`, `asked_clarification`, `handoff`, `silent` |
+| `bot_audience` [implementado] | `citizen`, `operator` |
+| `knowledge_visibility` [implementado] | `public_guidance`, `internal`, `restricted` |
+| `knowledge_citizen_use` [implementado] | `none`, `summarize_only`, `cite_title`, `attach` |
+| `knowledge_internal_use` [implementado] | `summarize`, `cite`, `attach`, `share_cross_area` |
 | `handoff_reason` | `low_confidence`, `sensitive_topic`, `citizen_requested`, `out_of_hours`, `media_needs_review`, `error` |
 | `job_type` | `media.download`, `media.transcribe`, `media.read`, `bot.reply`, `outbound.send`, `external.notify`, `knowledge.index` |
 | `job_status` | `queued`, `running`, `done`, `failed` |

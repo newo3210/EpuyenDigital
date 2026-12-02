@@ -1,5 +1,6 @@
 import type { JobPayload } from "@epuyen/shared";
 import { handleAnalyzeTraits } from "./analyze-traits.js";
+import { handleAssistantAsk } from "./assistant-ask.js";
 import { handleBotReply } from "./bot-reply.js";
 import { handleDownloadMedia } from "./download-media.js";
 import { handleExternalNotify } from "./external-notify.js";
@@ -20,6 +21,9 @@ export const jobHandlers: Record<JobPayload["type"], JobHandler> = {
   external_notify: handleExternalNotify,
   bot_reply: handleBotReply,
   index_document: handleIndexDocument,
+  assistant_ask: async (payload, ctx) => {
+    await handleAssistantAsk(payload, ctx);
+  },
   transcribe_audio: handleTranscribeAudio,
   summarize_media: handleSummarizeMedia,
 };

@@ -4,8 +4,8 @@
 > **Location:** repository root `ARCHITECTURE_SDD.md`.
 > Updated on every OpenSpec change that alters flow, schemas, routes, or models.
 
-**Last updated:** 2026-11-08  
-**Related OpenSpec change:** `openspec/changes/archive/2026-11-08-chatbot-llm/`
+**Last updated:** 2026-12-02  
+**Related OpenSpec change:** `openspec/changes/archive/2026-12-02-audience-aware-knowledge-policy/`
 
 ---
 
@@ -23,6 +23,7 @@
 - **Pobladores ficha** (archived): org-wide citizen search, profile edit, register, merge, and a manual-source guard.
 - **Tasks, notes, and audit** (archived): task board and lifecycle, notes with seals, external WhatsApp contacts, case export, citizen timeline/merge extended for tasks and notes.
 - **Chatbot LLM** (archived): knowledge corpus + chunks, `bot_reply` beside `process_inbound`, `bot_runs` decision log, admin knowledge UI, claim/resolve pause/resume `bot_state` (resolve respects org pause).
+- **Audience-aware knowledge** (this change): one corpus, `citizen` vs `operator` retrieval, catalog flags, embeddings + OpenAI-compatible chat, panel assistant. No fine-tuning and no operator WhatsApp bot.
 
 **Deferred follow-ups:**
 
@@ -35,10 +36,10 @@
 
 | Conceptual layer | Paths in this repo | Notes |
 |---|---|---|
-| Presentation / HTTP thin | `(panel)/inbox/**`, `(panel)/citizens/**`, `(panel)/tasks/**`, `(panel)/settings/{lines,quick-replies,hours,external-contacts,knowledge}`, `presentation/{inbox,citizens,tasks,notes,knowledge,whatsapp}/**` | No Supabase imports in presentation. Support renders no mutating controls. |
-| Application / services | `features/{inbox,citizens,tasks,notes,outbound,knowledge}/**`, worker jobs (`bot_reply`, `index_document`, …) | User-scoped RPCs. Composer calls `ensure_owner_for_reply` before persist or Evolution. |
-| Infrastructure / repositories | `infrastructure/repositories/{inbox,citizens,tasks,notes,knowledge}.ts`, `supabase-inbound-store.ts`, migrations | Service role for webhook reopen, external commands, seals, bot_runs insert, and the pet/mesa worker. |
-| Contracts / schemas | `contracts/{inbox,citizens,tasks,notes}.ts`, `packages/shared` (`business-minutes`, `bot-decision`, `inbox-side-effects`, `citizen-fields`, `external-task-commands`) | Zod at filter, delegate, profile, merge, task, note, and job boundaries. |
+| Presentation / HTTP thin | `(panel)/inbox/**`, `(panel)/assistant`, `(panel)/citizens/**`, `(panel)/tasks/**`, `(panel)/settings/{lines,quick-replies,hours,external-contacts,knowledge}`, `presentation/{inbox,assistant,citizens,tasks,notes,knowledge,whatsapp}/**` | No Supabase imports in presentation. Support renders no mutating controls and cannot attach assistant files. |
+| Application / services | `features/{inbox,citizens,tasks,notes,outbound,knowledge,assistant}/**`, `packages/shared` audience policy, worker jobs (`bot_reply`, `index_document`, `assistant_ask`) | Retrieval ACL is SQL. Generation uses the policy-filtered hits. Delivery rejects internal files before Evolution. |
+| Infrastructure / repositories | `infrastructure/repositories/knowledge.ts`, `worker/src/infrastructure/llm/{chat,embedding}-client.ts`, migrations `20261202120000_audience_aware_knowledge.sql`, `20261202143000_knowledge_rls_storage_guards.sql`, `20261202160000_bot_runs_select_guard.sql` | `search_knowledge_chunks` is service-role. Operators call `operator_search_knowledge`. Authenticated cannot `SELECT` `knowledge_chunks` or `bot_runs`. Document `SELECT` uses the operator audience predicate. |
+| Contracts / schemas | `packages/shared/src/contracts/knowledge-policy.ts`, `domain/audience-policy.ts`, `domain/bot-decision.ts` | Zod rejects `citizen_use=attach` unless visibility is `public_guidance`. LLM drafts are JSON (`answerText`, citations, proposed attaches, confidence). |
 
 ## 3. Data & control flow
 
@@ -54,10 +55,43 @@ Citizen (WhatsApp) → Evolution → POST /api/webhooks/evolution
   → if the thread was resolved and the message is from the citizen, service-role reopen_conversation (idempotent per message id)
   → enqueue process_inbound + bot_reply (+ download_media / transcribe_audio / summarize_media as needed)
 Worker → pet state machine unchanged; download_media idempotent on storage_path
-Worker → bot_reply silent when kill switch / org pause / human owner / bot_state paused|handoff / open pet session; else privacy → hours → RAG → clarify once → handoff once; always insert bot_runs
+Worker → bot_reply always `audience=citizen`: silent when kill switch / org pause / human owner / bot_state paused|handoff / open pet session; else privacy → hours → policy search (public guidance only) → chat LLM or extractive fallback → clarify once → handoff once; `bot_runs.audience=citizen`; attach a file only when `citizen_use=attach`
 Worker → external_notify → send_outbound protocol text; idle tick may call abandon_stale_tasks
 messages.update → delivery_ack → update outbound delivery_status
 ```
+
+### 3.1b Audience-aware knowledge and internal assistant
+
+```text
+Admin or area lead → /settings/knowledge
+  → upsert_knowledge_document (visibility, citizen_use, internal_use, share_with_area_ids)
+  → invalid citizen attach on internal/restricted is rejected
+  → job index_document reads bucket knowledge-docs (not animal-media)
+     → chunk → embed when the vector is 1536
+     → on embedding failure or another dimension: store text chunks, index_status ready, index_error notes the reason
+     → replace_knowledge_chunks
+
+Citizen WhatsApp → bot_reply audience=citizen
+  → filter hits before the prompt
+  → search_knowledge_chunks excludes internal and restricted
+  → chat completion (response_format defaults to text) when LLM_CHAT_* is set, else extractive text
+  → send_outbound text
+  → a knowledge file requires knowledgeDocumentId; the worker downloads knowledge-docs bytes and sends that buffer
+
+Operator → /assistant
+  → operator_search_knowledge (audience=operator, caller areas, optional query embedding)
+  → runOperatorAsk → record_operator_assistant_run
+  → enqueue assistant_ask with recordedRunId (worker does not draft twice)
+  → thread UI calls list_bot_runs (citizen rows only)
+  → operator drafts are read with list_operator_assistant_runs (author, or admin and support)
+  → optional attach_shared_knowledge to a note or task
+  → no WhatsApp job
+
+Inbox composer → optional public document id
+  → enqueue_citizen_knowledge_send (policy + storage path from the row, no client mediaPath)
+```
+
+LLM base URLs are OpenAI-compatible (LM Studio, Tailscale, or cloud). Missing keys fall back to extractive drafts. There is no fine-tuning.
 
 ### 3.2 Operator outbound
 
@@ -88,7 +122,8 @@ Admin → /settings/lines → create/update (RLS) + upsert ciphertext secrets (s
 | `/settings/quick-replies` | Admin quick replies |
 | `/settings/hours` | Admin business hours and holidays |
 | `/settings/external-contacts` | Admin external WhatsApp contacts for task delegation |
-| `/settings/knowledge` | Admin knowledge corpus + global bot pause |
+| `/settings/knowledge` | Catalog for admin and area lead: area, visibility, use flags, PDF/text, activate, reindex. Bot pause stays admin-only. |
+| `/assistant` | Internal assistant for admin, area lead, operator, and support. Support can ask and cannot attach. |
 | `/citizens` | Search by name, DNI (`document_id`), or phone. Empty query lists nothing. |
 | `/citizens/[id]` | Ficha, missing fields, register, timeline (messages/events/animals/notes/tasks), merge into this record. A merged row redirects to the keeper. |
 | `/tasks` | Board with status/area filters; overdue first |
@@ -130,7 +165,13 @@ Encryption: AES-256-GCM via `CREDENTIALS_ENCRYPTION_KEY` (no service-role fallba
 
 ## 6. AI / LLM boundaries
 
-- Pet vision only in worker; webhook/panel channel paths have no LLM.
+- Pet vision stays in the worker.
+- Knowledge chat and embeddings are OpenAI-compatible HTTP clients (`LLM_CHAT_*`, `LLM_EMBEDDING_*`). LM Studio example: `http://<tailscale-host>:1234/v1`.
+- The model is not the ACL. SQL filters chunks before the prompt. Citizen prompts use institutional Argentine Spanish and must not invent policy.
+- Embeddings are `vector(1536)`. A different dimension or a failed embedding call still indexes the text and records the reason. Chat calls default to plain text and parse JSON from the message content so LM Studio is not required to accept `json_object`.
+- `knowledge_chunks` has no authenticated `SELECT`. `knowledge_documents` SELECT follows the operator audience predicate. Catalog list and search stay on SECURITY DEFINER RPCs.
+- `bot_runs` has no authenticated `SELECT`. `list_bot_runs` returns citizen runs for the thread. `list_operator_assistant_runs` returns operator drafts to the asking actor, and to admin and support. Another operator who can open the conversation does not receive those drafts.
+- No weight training or fine-tuning.
 
 ## 7. Error handling
 
@@ -162,3 +203,5 @@ Panel media upload (WA-08), `send_mode` settings screen (WA-11), Meta Cloud API,
 | 2026-11-08 | Inbox triage, business-hours SLA, area reads, reopen | `mesa-entrada-inbox` |
 | 2026-11-08 | Citizen ficha, manual-source guard, search, merge | `pobladores-ficha` |
 | 2026-11-08 | Tasks, notes, seals, external contacts, case export | `tareas-notas-trazabilidad` |
+| 2026-12-02 | Audience-aware catalog, citizen vs operator retrieval, assistant panel, embeddings | `audience-aware-knowledge-policy` |
+| 2026-12-02 | Revoke direct chunk SELECT, knowledge-docs reads, citizen attach from the document row | `audience-aware-knowledge-policy` |

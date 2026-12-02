@@ -1,8 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { knowledgePolicySchema } from '@epuyen/shared';
 import { requirePageRole } from '@/features/auth/server';
 import { esAR } from '@/i18n/es-AR';
+import { createAdminSupabase } from '@/infrastructure/supabase/admin';
 import { createServerSupabase } from '@/infrastructure/supabase/server';
 
 export type KnowledgeActionState = {
@@ -15,30 +17,73 @@ function readText(formData: FormData, key: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-// upsertKnowledgeDocumentAction - admin creates/updates a knowledge doc and enqueues indexing.
+function readShares(formData: FormData): string[] {
+  return formData
+    .getAll('shareAreaId')
+    .filter((value): value is string => typeof value === 'string' && value.length > 0);
+}
+
+// upsertKnowledgeDocumentAction - admin or area lead registers text or a PDF and enqueues indexing.
 export async function upsertKnowledgeDocumentAction(
   _previous: KnowledgeActionState,
   formData: FormData,
 ): Promise<KnowledgeActionState> {
-  await requirePageRole(['admin']);
+  const operator = await requirePageRole(['admin', 'area_lead']);
   const title = readText(formData, 'title')?.trim() ?? '';
   const bodyText = readText(formData, 'bodyText')?.trim() ?? '';
   const id = readText(formData, 'id') || undefined;
-  if (title.length < 2 || bodyText.length < 2) {
+  const areaId = readText(formData, 'areaId') || null;
+  const sourceKind = readText(formData, 'sourceKind') || 'text';
+  const policy = knowledgePolicySchema.safeParse({
+    visibility: readText(formData, 'visibility') || 'public_guidance',
+    citizenUse: readText(formData, 'citizenUse') || 'cite_title',
+    internalUse: readText(formData, 'internalUse') || 'cite',
+    areaId,
+    shareWithAreaIds: readShares(formData),
+  });
+  if (!policy.success) {
+    return { status: 'error', message: esAR.knowledge.errors.invalidPolicy };
+  }
+  const file = formData.get('file');
+  let storagePath: string | null = null;
+  let resolvedKind = sourceKind;
+  if (file instanceof File && file.size > 0) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const safeName = file.name.replace(/[^\w.\-]+/g, '_').slice(0, 80);
+    storagePath = `${operator.orgId}/${crypto.randomUUID()}-${safeName}`;
+    const admin = createAdminSupabase();
+    const { error: uploadError } = await admin.storage.from('knowledge-docs').upload(storagePath, bytes, {
+      contentType: file.type || 'application/octet-stream',
+      upsert: false,
+    });
+    if (uploadError) return { status: 'error', message: esAR.knowledge.errors.saveFailed };
+    resolvedKind = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'text';
+  }
+  if (title.length < 2 || (bodyText.length < 2 && !storagePath)) {
     return { status: 'error', message: esAR.knowledge.errors.required };
   }
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc('upsert_knowledge_document', {
     p_id: id ?? null,
     p_title: title,
-    p_source_kind: 'text',
-    p_body_text: bodyText,
-    p_storage_path: null,
-    p_area_id: null,
+    p_source_kind: resolvedKind,
+    p_body_text: bodyText || null,
+    p_storage_path: storagePath,
+    p_area_id: policy.data.areaId,
     p_is_active: true,
     p_valid_until: null,
+    p_visibility: policy.data.visibility,
+    p_citizen_use: policy.data.citizenUse,
+    p_internal_use: policy.data.internalUse,
+    p_share_with_area_ids: policy.data.shareWithAreaIds,
   });
-  if (error) return { status: 'error', message: esAR.knowledge.errors.saveFailed };
+  if (error) {
+    const invalid = error.message.includes('INVALID_FIELD') || error.message.includes('23514');
+    return {
+      status: 'error',
+      message: invalid ? esAR.knowledge.errors.invalidPolicy : esAR.knowledge.errors.saveFailed,
+    };
+  }
   revalidatePath('/settings/knowledge');
   return { status: 'ok', message: esAR.knowledge.saved };
 }
@@ -48,7 +93,7 @@ export async function setKnowledgeDocumentActiveAction(
   _previous: KnowledgeActionState,
   formData: FormData,
 ): Promise<KnowledgeActionState> {
-  await requirePageRole(['admin']);
+  await requirePageRole(['admin', 'area_lead']);
   const id = readText(formData, 'id') ?? '';
   const active = readText(formData, 'active') === 'true';
   if (!id) return { status: 'error', message: esAR.knowledge.errors.saveFailed };
@@ -67,7 +112,7 @@ export async function reindexKnowledgeDocumentAction(
   _previous: KnowledgeActionState,
   formData: FormData,
 ): Promise<KnowledgeActionState> {
-  await requirePageRole(['admin']);
+  await requirePageRole(['admin', 'area_lead']);
   const id = readText(formData, 'id') ?? '';
   if (!id) return { status: 'error', message: esAR.knowledge.errors.saveFailed };
   const supabase = await createServerSupabase();
@@ -77,7 +122,7 @@ export async function reindexKnowledgeDocumentAction(
   return { status: 'ok', message: esAR.knowledge.reindexQueued };
 }
 
-// setOrgBotPausedAction - global mesa bot kill for the org.
+// setOrgBotPausedAction - global mesa bot pause. Administrators only.
 export async function setOrgBotPausedAction(
   _previous: KnowledgeActionState,
   formData: FormData,

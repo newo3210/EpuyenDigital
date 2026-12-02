@@ -2,6 +2,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "@epuyen/shared";
 import { HttpEvolutionClient, MemoryEvolutionClient } from "./infrastructure/evolution/client.js";
+import { OpenAiCompatibleChatClient } from "./infrastructure/llm/chat-client.js";
+import { OpenAiCompatibleEmbeddingClient } from "./infrastructure/llm/embedding-client.js";
 import {
   MemoryVisionClient,
   OpenAiCompatibleVisionClient,
@@ -47,6 +49,30 @@ async function main() {
           notableFeatures: [],
         }));
 
+  const chatBaseUrl = env.LLM_CHAT_BASE_URL;
+  const chatApiKey = env.LLM_CHAT_API_KEY;
+  const embeddingBaseUrl = env.LLM_EMBEDDING_BASE_URL ?? chatBaseUrl;
+  const embeddingApiKey = env.LLM_EMBEDDING_API_KEY ?? chatApiKey;
+  const chat =
+    chatBaseUrl && chatApiKey
+      ? new OpenAiCompatibleChatClient({
+          baseUrl: chatBaseUrl,
+          apiKey: chatApiKey,
+          model: env.LLM_CHAT_MODEL,
+          timeoutMs: env.LLM_CHAT_TIMEOUT_MS,
+          responseFormat: env.LLM_CHAT_RESPONSE_FORMAT,
+        })
+      : null;
+  const embedding =
+    embeddingBaseUrl && embeddingApiKey
+      ? new OpenAiCompatibleEmbeddingClient({
+          baseUrl: embeddingBaseUrl,
+          apiKey: embeddingApiKey,
+          model: env.LLM_EMBEDDING_MODEL,
+          timeoutMs: env.LLM_EMBEDDING_TIMEOUT_MS,
+        })
+      : null;
+
   const ctx: JobContext = {
     store,
     evolution,
@@ -57,6 +83,10 @@ async function main() {
     locationHelpImagePath: env.LOCATION_HELP_IMAGE_PATH ?? defaultLocationHelpPath,
     mesaBotEnabled: env.MESA_BOT_ENABLED,
     botKillSwitch: env.BOT_KILL_SWITCH,
+    chat,
+    embedding,
+    chatModel: env.LLM_CHAT_MODEL,
+    embeddingModel: env.LLM_EMBEDDING_MODEL,
   };
 
   const controller = new AbortController();

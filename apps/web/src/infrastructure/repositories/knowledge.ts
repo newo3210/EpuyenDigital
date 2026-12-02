@@ -9,6 +9,18 @@ export type KnowledgeDocumentListItem = {
   validUntil: string | null;
   areaId: string | null;
   updatedAt: string;
+  visibility: string;
+  citizenUse: string;
+  internalUse: string;
+  shareWithAreaIds: string[];
+};
+
+export type KnowledgeListFilters = {
+  areaId?: string;
+  visibility?: string;
+  isActive?: boolean;
+  indexStatus?: string;
+  includeOrgWide?: boolean;
 };
 
 export type BotRunListItem = {
@@ -23,11 +35,18 @@ export type BotRunListItem = {
   createdAt: string;
 };
 
-// listKnowledgeDocuments - admin corpus list via definer RPC.
+// listKnowledgeDocuments - catalog metadata filtered by area and policy flags.
 export async function listKnowledgeDocuments(
   client: SupabaseClient,
+  filters: KnowledgeListFilters = {},
 ): Promise<KnowledgeDocumentListItem[]> {
-  const { data, error } = await client.rpc('list_knowledge_documents');
+  const { data, error } = await client.rpc('list_knowledge_documents', {
+    p_area_id: filters.areaId ?? null,
+    p_visibility: filters.visibility ?? null,
+    p_is_active: filters.isActive ?? null,
+    p_index_status: filters.indexStatus ?? null,
+    p_include_org_wide: filters.includeOrgWide ?? true,
+  });
   if (error || !data) return [];
   return (data as Array<Record<string, unknown>>).map((row) => ({
     id: row.result_id as string,
@@ -38,10 +57,14 @@ export async function listKnowledgeDocuments(
     validUntil: (row.result_valid_until as string | null) ?? null,
     areaId: (row.result_area_id as string | null) ?? null,
     updatedAt: row.result_updated_at as string,
+    visibility: (row.result_visibility as string) ?? 'public_guidance',
+    citizenUse: (row.result_citizen_use as string) ?? 'cite_title',
+    internalUse: (row.result_internal_use as string) ?? 'cite',
+    shareWithAreaIds: (row.result_share_with_area_ids as string[] | null) ?? [],
   }));
 }
 
-// listBotRuns - thread decision log visible to operators with conversation access.
+// listBotRuns - citizen decision log for a conversation the caller can open.
 export async function listBotRuns(
   client: SupabaseClient,
   conversationId: string,

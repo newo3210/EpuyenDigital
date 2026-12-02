@@ -5,13 +5,15 @@ const hrefs = (role: Parameters<typeof visibleNavItems>[0]) => visibleNavItems(r
 // Role filtering - Áreas/Operadores admin-only; Soporte for admin and support.
 describe('visibleNavItems', () => {
   it('hides admin settings and Soporte from operators', () => {
-    expect(hrefs('operator')).toEqual(['/inbox', '/citizens', '/tasks', '/settings/profile']);
+    expect(hrefs('operator')).toEqual(['/inbox', '/citizens', '/tasks', '/assistant', '/settings/profile']);
   });
 
   it('hides Áreas, Operadores and Soporte from area leads', () => {
     expect(hrefs('area_lead')).not.toContain('/support/errors');
     expect(hrefs('area_lead')).not.toContain('/settings/areas');
     expect(hrefs('area_lead')).not.toContain('/settings/operators');
+    expect(hrefs('area_lead')).toContain('/assistant');
+    expect(hrefs('area_lead')).toContain('/settings/knowledge');
   });
 
   it('shows Áreas, Operadores and Líneas only to admin', () => {
@@ -19,6 +21,7 @@ describe('visibleNavItems', () => {
       '/inbox',
       '/citizens',
       '/tasks',
+      '/assistant',
       '/settings/profile',
       '/settings/areas',
       '/settings/operators',
@@ -32,6 +35,13 @@ describe('visibleNavItems', () => {
   });
 
   it('shows Soporte to support without Áreas/Operadores/Líneas', () => {
-    expect(hrefs('support')).toEqual(['/inbox', '/citizens', '/tasks', '/settings/profile', '/support/errors']);
+    expect(hrefs('support')).toEqual([
+      '/inbox',
+      '/citizens',
+      '/tasks',
+      '/assistant',
+      '/settings/profile',
+      '/support/errors',
+    ]);
   });
 });

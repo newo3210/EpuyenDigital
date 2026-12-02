@@ -51,7 +51,7 @@ flowchart TD
   g4 -- si --> ooh[Mensaje de horarios + handoff out_of_hours]
   g4 -- no --> g5{Pide hablar con una persona o tema sensible?}
   g5 -- si --> ho[Handoff con motivo]
-  g5 -- no --> rag[RAG: buscar en base de conocimiento]
+  g5 -- no --> rag[RAG con audience=citizen: solo public_guidance]
   rag --> g6{Confianza suficiente?}
   g6 -- si --> ans[Responder citando fuente + envio de archivo si corresponde]
   g6 -- no --> g7{Se puede aclarar con una pregunta?}
@@ -63,7 +63,10 @@ flowchart TD
 Siempre, en paralelo a la respuesta:
 - **Clasificación**: `topic`, `urgency`, `suggested_area_id` en `bot_runs` y en la conversación.
 - **Extracción de datos**: si detecta nombre/DNI/domicilio, pregunta "¿Confirmás que tu DNI es 12.345.678?" y recién con el "sí" llama a `upsert_citizen_field(..., source = 'bot')`.
-- **Registro**: toda decisión queda en `bot_runs` (fuentes, confianza, motivo) y es visible para el operador.
+- **Registro**: toda decisión ciudadana queda en `bot_runs` con `audience=citizen` (fuentes solo públicas, confianza, motivo) y el hilo la muestra con `list_bot_runs`. El borrador del asistente no se lee con `SELECT` de la tabla.
+- **Borrador**: si `LLM_CHAT_BASE_URL` y `LLM_CHAT_API_KEY` están definidos, el texto sale del modelo con español institucional. Si no, se usa el fragmento recuperado.
+- **Adjunto**: solo si el documento está vigente, es `public_guidance` y `citizen_use=attach`. Un archivo interno no llama a Evolution.
+- **Asistente interno** (`/assistant`): `audience=operator`, puede proponer archivos compartibles y vincularlos a una nota o tarea. No envía WhatsApp y no reanuda un hilo pausado.
 
 Handoff: el acuse al vecino ("Tu consulta fue derivada a [Área]. Te responde una persona a la brevedad.") se envía **una sola vez** por episodio de cola, no en cada mensaje (bug del CRM).
 

@@ -1,5 +1,9 @@
 import type {
+  Audience,
   JobPayload,
+  KnowledgeVisibility,
+  CitizenUse,
+  InternalUse,
   RegistrationStep,
   SessionPayload,
   VisionTraits,
@@ -76,6 +80,15 @@ export type KnowledgeDocumentRow = {
   bodyText: string | null;
   storagePath: string | null;
   isActive: boolean;
+  sourceKind?: string | null;
+  visibility?: KnowledgeVisibility;
+  citizenUse?: CitizenUse;
+  internalUse?: InternalUse;
+  areaId?: string | null;
+  shareWithAreaIds?: string[];
+  validUntil?: string | null;
+  indexStatus?: string;
+  indexError?: string | null;
 };
 
 export type KnowledgeHitRow = {
@@ -84,6 +97,21 @@ export type KnowledgeHitRow = {
   title: string;
   content: string;
   score: number;
+  visibility?: KnowledgeVisibility;
+  citizenUse?: CitizenUse;
+  internalUse?: InternalUse;
+  areaId?: string | null;
+  shareWithAreaIds?: string[];
+  storagePath?: string | null;
+  isActive?: boolean;
+  validUntil?: string | null;
+};
+
+export type KnowledgeSearchOptions = {
+  audience?: Audience;
+  actorAreaIds?: string[];
+  actorIsAdmin?: boolean;
+  queryEmbedding?: number[] | null;
 };
 
 export type CompleteAnimalResult = {
@@ -176,7 +204,7 @@ export type WorkerStore = {
   }): Promise<void>;
   updateMessageStorage(messageId: string, storagePath: string): Promise<void>;
   listAnimalPhotoPaths(animalId: string): Promise<{ path: string; mime?: string }[]>;
-  readStorage(path: string): Promise<{ bytes: Uint8Array; mime: string }>;
+  readStorage(path: string, options?: { bucket?: string }): Promise<{ bytes: Uint8Array; mime: string }>;
   updateAnimalTraits(params: {
     animalId: string;
     traits: VisionTraits | null;
@@ -185,10 +213,15 @@ export type WorkerStore = {
   getPendingAnimalIdForSession(sessionId: string): Promise<string | null>;
   getConversationForBot?(conversationId: string): Promise<BotConversationRow | null>;
   hasOpenPetSession?(lineId: string, phone: string): Promise<boolean>;
-  searchKnowledge?(orgId: string, query: string, limit?: number): Promise<KnowledgeHitRow[]>;
+  searchKnowledge?(
+    orgId: string,
+    query: string,
+    limit?: number,
+    options?: KnowledgeSearchOptions,
+  ): Promise<KnowledgeHitRow[]>;
   insertBotRun?(params: {
     orgId: string;
-    conversationId: string;
+    conversationId: string | null;
     triggerMessageId: string | null;
     decision: string;
     answer: string | null;
@@ -200,6 +233,8 @@ export type WorkerStore = {
     extractedFields?: unknown;
     model?: string | null;
     latencyMs?: number | null;
+    audience?: Audience;
+    actorUserId?: string | null;
   }): Promise<string>;
   markPrivacyNoticeSent?(conversationId: string): Promise<void>;
   markHandoff?(params: {
@@ -210,8 +245,14 @@ export type WorkerStore = {
   getKnowledgeDocument?(documentId: string): Promise<KnowledgeDocumentRow | null>;
   replaceKnowledgeChunks?(
     documentId: string,
-    chunks: Array<{ chunkIndex: number; content: string; metadata?: Record<string, unknown> }>,
+    chunks: Array<{
+      chunkIndex: number;
+      content: string;
+      metadata?: Record<string, unknown>;
+      embedding?: number[] | null;
+    }>,
   ): Promise<number>;
+  setKnowledgeIndexStatus?(documentId: string, status: string, error: string | null): Promise<void>;
   createBotSummaryNote?(params: {
     orgId: string;
     conversationId: string;
