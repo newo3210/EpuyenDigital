@@ -87,3 +87,10 @@ Source: `reports/adversarial-review.md` (FAIL). Check a box only after the evide
   - Evidence: upsert in `20261202143000_knowledge_rls_storage_guards.sql`. Static test checks the prefix. pgTAP 012 rejects a foreign-org path (not executed: NO_DOCKER).
 - [x] 8.11 **Minors** Filter hits before the prompt (m2). Reject ungrounded citation ids and truncate the extractive fallback (m3). Log LLM/storage failures (m5). Validate area ownership (m9). Hide org-wide catalog option for area leads (m7). `list_bot_runs` shows citizen runs. Assistant runs check conversation visibility (m4). PDF extract stays literal-`Tj` only; paste `body_text` is the supported path for real PDFs (m1).
   - Evidence: `bot-reply.test.ts` keeps internal text out of the prompt. `audience-policy.test.ts` drops an unknown citation. `knowledge-admin.test.tsx` hides the org-wide option for area leads. SQL filters `list_bot_runs` to citizen runs. `extract-text.ts` documents the PDF limit.
+
+## 9. Adversarial fixes (round 2)
+
+Source: `reports/adversarial-review-reaudit.md` (FAIL, M-R1). Check a box only after the evidence line is true.
+
+- [x] 9.1 **M-R1** Authenticated clients cannot `SELECT` `bot_runs`. `list_bot_runs` stays citizen-only for the thread. Operator drafts are read with `list_operator_assistant_runs` by the asking actor, or by admin and support. pgTAP: an operator JWT who can open the conversation gets `42501` on direct `SELECT` of operator-audience rows.
+  - Evidence: migration `20261202160000_bot_runs_select_guard.sql`; static test `rls-round2-bot-runs.test.ts`; pgTAP `013_bot_runs_select_guard.test.sql` (written, not executed: NO_DOCKER).

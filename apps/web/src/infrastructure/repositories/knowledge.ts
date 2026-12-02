@@ -64,7 +64,7 @@ export async function listKnowledgeDocuments(
   }));
 }
 
-// listBotRuns - thread decision log visible to operators with conversation access.
+// listBotRuns - citizen decision log for a conversation the caller can open.
 export async function listBotRuns(
   client: SupabaseClient,
   conversationId: string,

@@ -106,6 +106,12 @@ Outbound composer and bot citizen path MUST reject attaching storage objects tag
 - The panel assistant is the interactive path (timeout, env contract, optional query embedding). It enqueues `assistant_ask` with `recordedRunId`. The worker runs the full handler only when that id is absent.
 - Literal PDF `(...) Tj` extraction is a limited fallback. Operators paste `body_text` for real municipal PDFs until a PDF library is added.
 
+## Round 2 corrections (M-R1)
+
+- Direct `SELECT` on `bot_runs` is revoked for `authenticated`. The conversation-visible policy is dropped.
+- `list_bot_runs` returns `audience = citizen` runs for the thread UI.
+- `list_operator_assistant_runs` returns operator drafts to the asking actor, and to admin and support in the same org. Another operator who can open the conversation does not receive those drafts.
+
 ## Rollback
 
 Feature-flag `MESA_BOT_ENABLED` / org `mesa_bot_enabled`; disable assistant route; documents remain stored; prior trigram path can remain callable if embedding search empty.

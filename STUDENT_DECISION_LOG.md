@@ -15,6 +15,8 @@ El filtro ocurre en SQL antes del modelo. El modelo no decide quién puede ver u
 
 Un operador autenticado no puede hacer `SELECT` directo de `knowledge_chunks`. El cuerpo de un documento interno o restringido tampoco es legible para toda la organización: la política de lectura usa la misma regla de audiencia. Listar y buscar sigue siendo por funciones `SECURITY DEFINER`.
 
+Tampoco puede hacer `SELECT` directo de `bot_runs`. El hilo muestra solo corridas `citizen` mediante `list_bot_runs`. El borrador del asistente (respuesta y fuentes, que pueden citar un texto interno) se lee con `list_operator_assistant_runs`: lo ve quien lo pidió, y también admin o soporte de la misma organización. Otro operador que abre la misma conversación no lo recibe.
+
 El archivo subido vive en el bucket `knowledge-docs`. El worker lee ese bucket. Si el envío al vecino corresponde, descarga los bytes y se los pasa a Evolution. La ruta del storage no se trata como un archivo del disco. El compositor puede indicar el id de un documento público; el servidor arma el trabajo desde la fila y rechaza un archivo interno.
 
 ---

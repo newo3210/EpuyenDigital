@@ -181,7 +181,7 @@ Las transiciones (`create_task`, `claim_task`, `delegate_task`, `accept_task`, `
 Vínculo de un documento compartible con `note_id` y/o `task_id`. No genera un envío de WhatsApp.
 
 ### `bot_runs` [implementado — audience-aware]
-`conversation_id` nullable para el asistente interno, `audience (citizen|operator)`, `actor_user_id`, `trigger_message_id`, `decision bot_decision`, `answer`, `sources jsonb`, `confidence numeric`, `handoff_reason`, `model`, `latency_ms`. Una corrida ciudadana exige conversación.
+`conversation_id` nullable para el asistente interno, `audience (citizen|operator)`, `actor_user_id`, `trigger_message_id`, `decision bot_decision`, `answer`, `sources jsonb`, `confidence numeric`, `handoff_reason`, `model`, `latency_ms`. Una corrida ciudadana exige conversación. El rol `authenticated` no tiene `SELECT`. El hilo usa `list_bot_runs` (solo `citizen`). El historial del asistente usa `list_operator_assistant_runs` (el autor, o admin y soporte).
 
 ## 8. Operación
 

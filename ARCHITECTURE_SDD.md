@@ -38,7 +38,7 @@
 |---|---|---|
 | Presentation / HTTP thin | `(panel)/inbox/**`, `(panel)/assistant`, `(panel)/citizens/**`, `(panel)/tasks/**`, `(panel)/settings/{lines,quick-replies,hours,external-contacts,knowledge}`, `presentation/{inbox,assistant,citizens,tasks,notes,knowledge,whatsapp}/**` | No Supabase imports in presentation. Support renders no mutating controls and cannot attach assistant files. |
 | Application / services | `features/{inbox,citizens,tasks,notes,outbound,knowledge,assistant}/**`, `packages/shared` audience policy, worker jobs (`bot_reply`, `index_document`, `assistant_ask`) | Retrieval ACL is SQL. Generation uses the policy-filtered hits. Delivery rejects internal files before Evolution. |
-| Infrastructure / repositories | `infrastructure/repositories/knowledge.ts`, `worker/src/infrastructure/llm/{chat,embedding}-client.ts`, migrations `20261202120000_audience_aware_knowledge.sql`, `20261202143000_knowledge_rls_storage_guards.sql` | `search_knowledge_chunks` is service-role. Operators call `operator_search_knowledge`. Authenticated cannot `SELECT` `knowledge_chunks`. Document `SELECT` uses the operator audience predicate. |
+| Infrastructure / repositories | `infrastructure/repositories/knowledge.ts`, `worker/src/infrastructure/llm/{chat,embedding}-client.ts`, migrations `20261202120000_audience_aware_knowledge.sql`, `20261202143000_knowledge_rls_storage_guards.sql`, `20261202160000_bot_runs_select_guard.sql` | `search_knowledge_chunks` is service-role. Operators call `operator_search_knowledge`. Authenticated cannot `SELECT` `knowledge_chunks` or `bot_runs`. Document `SELECT` uses the operator audience predicate. |
 | Contracts / schemas | `packages/shared/src/contracts/knowledge-policy.ts`, `domain/audience-policy.ts`, `domain/bot-decision.ts` | Zod rejects `citizen_use=attach` unless visibility is `public_guidance`. LLM drafts are JSON (`answerText`, citations, proposed attaches, confidence). |
 
 ## 3. Data & control flow
@@ -82,6 +82,8 @@ Operator → /assistant
   → operator_search_knowledge (audience=operator, caller areas, optional query embedding)
   → runOperatorAsk → record_operator_assistant_run
   → enqueue assistant_ask with recordedRunId (worker does not draft twice)
+  → thread UI calls list_bot_runs (citizen rows only)
+  → operator drafts are read with list_operator_assistant_runs (author, or admin and support)
   → optional attach_shared_knowledge to a note or task
   → no WhatsApp job
 
@@ -168,6 +170,7 @@ Encryption: AES-256-GCM via `CREDENTIALS_ENCRYPTION_KEY` (no service-role fallba
 - The model is not the ACL. SQL filters chunks before the prompt. Citizen prompts use institutional Argentine Spanish and must not invent policy.
 - Embeddings are `vector(1536)`. A different dimension or a failed embedding call still indexes the text and records the reason. Chat calls default to plain text and parse JSON from the message content so LM Studio is not required to accept `json_object`.
 - `knowledge_chunks` has no authenticated `SELECT`. `knowledge_documents` SELECT follows the operator audience predicate. Catalog list and search stay on SECURITY DEFINER RPCs.
+- `bot_runs` has no authenticated `SELECT`. `list_bot_runs` returns citizen runs for the thread. `list_operator_assistant_runs` returns operator drafts to the asking actor, and to admin and support. Another operator who can open the conversation does not receive those drafts.
 - No weight training or fine-tuning.
 
 ## 7. Error handling

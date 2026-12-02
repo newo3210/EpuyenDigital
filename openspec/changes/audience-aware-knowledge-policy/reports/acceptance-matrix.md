@@ -28,6 +28,12 @@ WHEN/THEN lines are copied from the delta specs. Status is honest: unit or stati
 - **THEN** those chunks are not returned
 - **Status:** PARTIAL. Same pure-function tests. Live RPC not executed (NO_DOCKER).
 
+### Operator drafts are not world-readable
+
+- **WHEN** an operator assistant run stores an internal excerpt on `bot_runs` for a conversation
+- **THEN** another operator who can open that conversation cannot read the draft by direct `SELECT`
+- **Status:** PARTIAL. Migration revokes authenticated `SELECT` and the static test asserts that revoke. pgTAP `013` asserts `42501` and is not executed (NO_DOCKER).
+
 ### Citizen summarize only
 
 - **WHEN** `citizen_use=summarize_only` and retrieval hits
@@ -79,6 +85,12 @@ WHEN/THEN lines are copied from the delta specs. Status is honest: unit or stati
 - **WHEN** an operator submits a question covered by indexed internal or public documents they may access
 - **THEN** the response includes draft text and source references and a `bot_runs` (or equivalent assistant run) row with `audience=operator`
 - **Status:** PARTIAL. `assistant_ask` and `runOperatorAsk` return draft and sources with `audience=operator`. `record_operator_assistant_run` is not executed (NO_DOCKER). Panel page not opened in a browser.
+
+### Operator drafts are not readable through direct bot_runs SELECT
+
+- **WHEN** another operator who can open the same conversation selects `bot_runs`
+- **THEN** the select is denied and that assistant draft's answer and sources are not returned. `list_bot_runs` returns citizen runs only. `list_operator_assistant_runs` returns the draft to the asking operator, or to admin and support, and not to the other operator.
+- **Status:** PARTIAL. Static SQL test covers the revoke, the citizen filter, and the author/admin predicate. pgTAP `013` is written and not executed (NO_DOCKER).
 
 ### Empty or low-confidence ask
 

@@ -508,6 +508,9 @@ isOneToOne: false
 "list_bot_runs":
 { Args: { "p_conversation_id": string }; Returns: { "result_id": string,"result_decision": string,"result_answer": string | null,"result_confidence": number | null,"result_handoff_reason": string | null,"result_sources": Json,"result_topic": string | null,"result_urgency": string | null,"result_created_at": string }[]
                            },
+"list_operator_assistant_runs":
+{ Args: { "p_conversation_id"?: string | null }; Returns: { "result_id": string,"result_decision": string,"result_answer": string | null,"result_confidence": number | null,"result_handoff_reason": string | null,"result_sources": Json,"result_model": string | null,"result_actor_user_id": string | null,"result_conversation_id": string | null,"result_created_at": string }[]
+                           },
 "search_knowledge_chunks":
 { Args: { "p_org_id": string,"p_query": string,"p_limit"?: number,"p_audience"?: string,"p_actor_area_ids"?: string[],"p_actor_is_admin"?: boolean,"p_query_embedding"?: string | null }; Returns: { "result_chunk_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
                            },

@@ -30,6 +30,10 @@ For `audience=operator`, retrieval MAY include internal documents when `internal
 - **WHEN** an operator’s areas are not owners and not in `share_with_area_ids`
 - **THEN** those chunks are not returned
 
+#### Scenario: Operator drafts are not world-readable
+- **WHEN** an operator assistant run stores an internal excerpt on `bot_runs` for a conversation
+- **THEN** another operator who can open that conversation cannot read the draft by direct `SELECT`
+
 ### Requirement: Generation strictness follows audience
 Citizen answers SHALL be short orientation drafts grounded only in citizen-eligible chunks, SHALL NOT invent policy, and SHALL NOT attach files unless `citizen_use=attach`. Operator answers MAY be longer, MAY quote retrieved internal excerpts, and MAY propose attachments when `internal_use` allows.
 

@@ -12,6 +12,12 @@ An authenticated operator or area lead SHALL submit a question with optional con
 - **WHEN** an operator submits a question covered by indexed internal or public documents they may access
 - **THEN** the response includes draft text and source references and a `bot_runs` (or equivalent assistant run) row with `audience=operator`
 
+#### Scenario: Operator drafts are not readable through direct bot_runs SELECT
+- **WHEN** another operator who can open the same conversation selects `bot_runs`
+- **THEN** the select is denied and that assistant draft's answer and sources are not returned
+- **AND** `list_bot_runs` for the thread returns citizen runs only
+- **AND** `list_operator_assistant_runs` returns the draft to the asking operator, or to admin and support, and not to the other operator
+
 #### Scenario: Empty or low-confidence ask
 - **WHEN** retrieval is empty or below the operator threshold
 - **THEN** the assistant reports that it cannot answer from knowledge and does not invent municipal policy
