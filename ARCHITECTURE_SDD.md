@@ -5,7 +5,7 @@
 > Updated on every OpenSpec change that alters flow, schemas, routes, or models.
 
 **Last updated:** 2026-12-02  
-**Related OpenSpec change:** `openspec/changes/audience-aware-knowledge-policy/`
+**Related OpenSpec change:** `openspec/changes/archive/2026-12-02-audience-aware-knowledge-policy/`
 
 ---
 

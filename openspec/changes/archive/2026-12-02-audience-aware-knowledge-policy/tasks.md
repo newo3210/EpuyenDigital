@@ -50,7 +50,8 @@
   - BLOCKED/NO_DOCKER. `reports/e2e-browser.md` is a panel-component note, not a browser pass.
 - [x] 6.5 Acceptance matrix from specs (WHEN/THEN copied literally)
   - Evidence: `reports/acceptance-matrix.md`
-- [ ] 6.6 Adversarial review in a **new session** (writer ≠ reviewer)
+- [x] 6.6 Adversarial review in a **new session** (writer ≠ reviewer)
+  - Evidence: `reports/adversarial-review.md` + `reports/adversarial-review-reaudit.md` PASS WITH GAPS; human accepted NO_DOCKER 2026-12-02
 
 ## 7. Out of scope guards
 

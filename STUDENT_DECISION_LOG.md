@@ -5,7 +5,7 @@
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
 **Última actualización:** 2026-12-02  
-**Change relacionado:** `audience-aware-knowledge-policy`
+**Change relacionado:** `openspec/changes/archive/2026-12-02-audience-aware-knowledge-policy`
 
 ## Audiencia del conocimiento (2026-12-02)
 
