@@ -4,8 +4,18 @@
 > **Ubicación:** raíz del repo `STUDENT_DECISION_LOG.md`.
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
-**Última actualización:** 2026-11-08  
-**Change relacionado:** `chatbot-llm`
+**Última actualización:** 2026-12-02  
+**Change relacionado:** `audience-aware-knowledge-policy`
+
+## Audiencia del conocimiento (2026-12-02)
+
+Hay un solo corpus. El vecino por WhatsApp es `citizen`: solo ve orientación pública, con frases cortas y en español institucional, y casi nunca recibe un archivo. El personal del panel es `operator`: puede leer documentos internos de su área o compartidos, y vincular un archivo a una nota o tarea. Eso no manda un WhatsApp.
+
+El filtro ocurre en SQL antes del modelo. El modelo no decide quién puede ver un documento. No hay ajuste de pesos (fine-tuning). Si faltan `LLM_CHAT_BASE_URL` o la clave, el sistema responde con el texto recuperado. LM Studio u otro servidor compatible con OpenAI se configura con esas variables; los embeddings tienen que medir 1536.
+
+---
+
+**Change anterior:** `chatbot-llm` (2026-11-08)
 
 ---
 

@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-09-30)
 
 **Core value:** Ningún mensaje de un vecino queda sin respuesta ni sin dueño: bot con info oficial o cola visible con trazabilidad.
-**Current focus:** OpenSpec proposal `audience-aware-knowledge-policy` (docs for dual-audience knowledge) — awaiting human approval before apply
+**Current focus:** OpenSpec apply `audience-aware-knowledge-policy` — human approved; implementer resumed 2026-12-02
 
 ## Current Position
 
 Phase: 6 residuals / knowledge deepening (post chatbot-llm archive on main via PR #11)  
 Plan: OpenSpec `audience-aware-knowledge-policy` on branch `cursor/audience-aware-knowledge-policy-472e`  
-Status: Phase 3 plan proposed — **not approved for apply**  
-Last activity: 2026-12-01 — director enriched US + proposal/design/specs/tasks
+Status: Phase 4 apply **in progress** (approved; prior apply aborted with no code on this worktree)  
+Last activity: 2026-12-02 — director resumed apply after human "segui el apply"
 
-Progress: [██████████] Phase 6 MVP archived · [██░░░░░░░░] knowledge policy proposal
+Progress: [██████████] Phase 6 MVP archived · [████░░░░░░] knowledge policy apply
 
 ## Performance Metrics
 
@@ -38,7 +38,8 @@ Progress: [██████████] Phase 6 MVP archived · [██░░
 
 ### Pending Todos
 
-- Human approve/reject OpenSpec `audience-aware-knowledge-policy`
+- Finish apply + verify + acceptance matrix for `audience-aware-knowledge-policy`
+- Adversarial review in a **new session** after apply (writer ≠ reviewer)
 - Live `supabase db reset` / curl / browser when containers are available
 - Residuals still open if not absorbed by this change: D6 confirm→write, real STT/media summary
 - WA-08 media outbound and WA-11 send_mode chooser
@@ -47,4 +48,4 @@ Progress: [██████████] Phase 6 MVP archived · [██░░
 
 ### Blockers
 
-Plan approval pending for knowledge policy apply.
+None for apply start. LLM voice: institutional Argentine Spanish (not coloquial); wire via system prompt, not soul.md.
