@@ -1,6 +1,20 @@
-import { jobPayloadSchema } from "@epuyen/shared";
+import { canAttachToCitizen, jobPayloadSchema, type KnowledgePolicyDocument } from "@epuyen/shared";
 import { decideSend } from "../infrastructure/send-mode.js";
+import type { KnowledgeDocumentRow } from "../infrastructure/store.js";
 import type { JobContext } from "./types.js";
+
+// Policy row - defaults keep legacy documents public but not attachable.
+function policyFromDocument(doc: KnowledgeDocumentRow): KnowledgePolicyDocument {
+  return {
+    visibility: doc.visibility ?? "public_guidance",
+    citizenUse: doc.citizenUse ?? "cite_title",
+    internalUse: doc.internalUse ?? "cite",
+    areaId: doc.areaId ?? null,
+    shareWithAreaIds: doc.shareWithAreaIds ?? [],
+    isActive: doc.isActive,
+    validUntil: doc.validUntil ?? null,
+  };
+}
 
 // send_outbound - send-mode guard then Evolution text/buttons/image
 
@@ -15,6 +29,21 @@ export async function handleSendOutbound(
 
   const line = await ctx.store.getLineInstance(payload.lineId);
   if (!line) throw new Error("LINE_NOT_FOUND");
+
+  if (payload.knowledgeDocumentId && ctx.store.getKnowledgeDocument) {
+    const doc = await ctx.store.getKnowledgeDocument(payload.knowledgeDocumentId);
+    if (!doc || !canAttachToCitizen(policyFromDocument(doc))) {
+      await ctx.store.persistOutbound({
+        orgId: line.orgId,
+        lineId: payload.lineId,
+        phone: payload.phone,
+        text: payload.text,
+        deliveryStatus: "blocked",
+        senderKind: payload.senderKind,
+      });
+      return;
+    }
+  }
 
   const settings = await ctx.store.getOrgSettings(line.orgId);
   const mode = settings.sendMode ?? ctx.defaultSendMode;

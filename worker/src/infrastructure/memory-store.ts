@@ -1,5 +1,6 @@
 import {
   citizenUpsertSchema,
+  filterHitsForAudience,
   formatMunicipalId,
   registrationYearBuenosAires,
   type JobPayload,
@@ -12,6 +13,7 @@ import type {
   CompleteAnimalResult,
   KnowledgeDocumentRow,
   KnowledgeHitRow,
+  KnowledgeSearchOptions,
   MessageRow,
   OrgSettingsRow,
   SessionRow,
@@ -91,7 +93,14 @@ export class MemoryWorkerStore implements WorkerStore {
   conversations = new Map<string, BotConversationRow>();
   knowledgeDocs = new Map<string, KnowledgeDocumentRow>();
   knowledgeHits: KnowledgeHitRow[] = [];
-  botRuns: Array<{ id: string; decision: string; conversationId: string }> = [];
+  botRuns: Array<{
+    id: string;
+    decision: string;
+    conversationId: string | null;
+    audience?: string;
+    sources?: unknown;
+    model?: string | null;
+  }> = [];
   botNotes: Array<{ conversationId: string; body: string }> = [];
 
   /** Per-phone async mutex chain for concurrent process_inbound */
@@ -440,25 +449,42 @@ export class MemoryWorkerStore implements WorkerStore {
     return Boolean(session && session.step !== "done");
   }
 
-  async searchKnowledge(_orgId: string, query: string, limit = 5) {
+  async searchKnowledge(_orgId: string, query: string, limit = 5, options?: KnowledgeSearchOptions) {
     const needle = query.toLowerCase();
-    return this.knowledgeHits
-      .filter((hit) => hit.content.toLowerCase().includes(needle) || hit.title.toLowerCase().includes(needle))
-      .slice(0, limit);
+    const matched = this.knowledgeHits.filter(
+      (hit) => hit.content.toLowerCase().includes(needle) || hit.title.toLowerCase().includes(needle),
+    );
+    const audience = options?.audience ?? "citizen";
+    const eligible = filterHitsForAudience(matched, {
+      audience,
+      actorAreaIds: options?.actorAreaIds ?? [],
+      actorIsAdmin: Boolean(options?.actorIsAdmin),
+    });
+    return eligible.slice(0, limit);
   }
 
   async insertBotRun(params: {
     orgId: string;
-    conversationId: string;
+    conversationId: string | null;
     triggerMessageId: string | null;
     decision: string;
     answer: string | null;
     sources: unknown;
     confidence: number | null;
     handoffReason: string | null;
+    model?: string | null;
+    audience?: string;
+    actorUserId?: string | null;
   }) {
     const id = crypto.randomUUID();
-    this.botRuns.push({ id, decision: params.decision, conversationId: params.conversationId });
+    this.botRuns.push({
+      id,
+      decision: params.decision,
+      conversationId: params.conversationId,
+      audience: params.audience ?? "citizen",
+      sources: params.sources,
+      model: params.model ?? null,
+    });
     return id;
   }
 
@@ -485,7 +511,12 @@ export class MemoryWorkerStore implements WorkerStore {
 
   async replaceKnowledgeChunks(
     documentId: string,
-    chunks: Array<{ chunkIndex: number; content: string; metadata?: Record<string, unknown> }>,
+    chunks: Array<{
+      chunkIndex: number;
+      content: string;
+      metadata?: Record<string, unknown>;
+      embedding?: number[] | null;
+    }>,
   ) {
     const doc = this.knowledgeDocs.get(documentId);
     if (!doc) return 0;
@@ -496,10 +527,26 @@ export class MemoryWorkerStore implements WorkerStore {
         documentId,
         title: doc.title,
         content: chunk.content,
-        score: 0.9,
+        score: chunk.embedding?.length ? 0.95 : 0.9,
+        visibility: doc.visibility,
+        citizenUse: doc.citizenUse,
+        internalUse: doc.internalUse,
+        areaId: doc.areaId,
+        shareWithAreaIds: doc.shareWithAreaIds,
+        storagePath: doc.storagePath,
+        isActive: doc.isActive,
+        validUntil: doc.validUntil,
       });
     }
+    doc.indexStatus = "ready";
     return chunks.length;
+  }
+
+  async setKnowledgeIndexStatus(documentId: string, status: string, error: string | null) {
+    const doc = this.knowledgeDocs.get(documentId);
+    if (!doc) return;
+    doc.indexStatus = status;
+    doc.indexError = error;
   }
 
   async createBotSummaryNote(params: { orgId: string; conversationId: string; body: string }) {

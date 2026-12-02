@@ -662,11 +662,20 @@ class SupabaseWorkerStore implements WorkerStore {
     return Boolean(data);
   }
 
-  async searchKnowledge(orgId: string, query: string, limit = 5): Promise<KnowledgeHitRow[]> {
+  async searchKnowledge(
+    orgId: string,
+    query: string,
+    limit = 5,
+    options?: import("./store.js").KnowledgeSearchOptions,
+  ): Promise<KnowledgeHitRow[]> {
     const { data, error } = await this.client.rpc("search_knowledge_chunks", {
       p_org_id: orgId,
       p_query: query,
       p_limit: limit,
+      p_audience: options?.audience ?? "citizen",
+      p_actor_area_ids: options?.actorAreaIds ?? [],
+      p_actor_is_admin: Boolean(options?.actorIsAdmin),
+      p_query_embedding: options?.queryEmbedding?.length ? JSON.stringify(options.queryEmbedding) : null,
     });
     if (error || !data) return [];
     return (data as Array<Record<string, unknown>>).map((row) => ({
@@ -675,12 +684,19 @@ class SupabaseWorkerStore implements WorkerStore {
       title: row.result_title as string,
       content: row.result_content as string,
       score: Number(row.result_score ?? 0),
+      visibility: (row.result_visibility as KnowledgeHitRow["visibility"]) ?? "public_guidance",
+      citizenUse: (row.result_citizen_use as KnowledgeHitRow["citizenUse"]) ?? "cite_title",
+      internalUse: (row.result_internal_use as KnowledgeHitRow["internalUse"]) ?? "cite",
+      areaId: (row.result_area_id as string | null) ?? null,
+      shareWithAreaIds: (row.result_share_with_area_ids as string[] | null) ?? [],
+      storagePath: (row.result_storage_path as string | null) ?? null,
+      isActive: true,
     }));
   }
 
   async insertBotRun(params: {
     orgId: string;
-    conversationId: string;
+    conversationId: string | null;
     triggerMessageId: string | null;
     decision: string;
     answer: string | null;
@@ -692,6 +708,8 @@ class SupabaseWorkerStore implements WorkerStore {
     extractedFields?: unknown;
     model?: string | null;
     latencyMs?: number | null;
+    audience?: string;
+    actorUserId?: string | null;
   }): Promise<string> {
     const { data, error } = await this.client.rpc("insert_bot_run", {
       p_org_id: params.orgId,
@@ -710,6 +728,8 @@ class SupabaseWorkerStore implements WorkerStore {
       p_latency_ms: params.latencyMs ?? null,
       p_tokens_in: null,
       p_tokens_out: null,
+      p_audience: params.audience ?? "citizen",
+      p_actor_user_id: params.actorUserId ?? null,
     });
     if (error) throw error;
     return data as string;
@@ -758,7 +778,9 @@ class SupabaseWorkerStore implements WorkerStore {
   async getKnowledgeDocument(documentId: string): Promise<KnowledgeDocumentRow | null> {
     const { data } = await this.client
       .from("knowledge_documents")
-      .select("id, org_id, title, body_text, storage_path, is_active")
+      .select(
+        "id, org_id, title, body_text, storage_path, is_active, source_kind, visibility, citizen_use, internal_use, area_id, share_with_area_ids, valid_until",
+      )
       .eq("id", documentId)
       .maybeSingle();
     if (!data) return null;
@@ -769,12 +791,24 @@ class SupabaseWorkerStore implements WorkerStore {
       bodyText: (data.body_text as string | null) ?? null,
       storagePath: (data.storage_path as string | null) ?? null,
       isActive: Boolean(data.is_active),
+      sourceKind: (data.source_kind as string | null) ?? null,
+      visibility: (data.visibility as KnowledgeDocumentRow["visibility"]) ?? "public_guidance",
+      citizenUse: (data.citizen_use as KnowledgeDocumentRow["citizenUse"]) ?? "cite_title",
+      internalUse: (data.internal_use as KnowledgeDocumentRow["internalUse"]) ?? "cite",
+      areaId: (data.area_id as string | null) ?? null,
+      shareWithAreaIds: (data.share_with_area_ids as string[] | null) ?? [],
+      validUntil: (data.valid_until as string | null) ?? null,
     };
   }
 
   async replaceKnowledgeChunks(
     documentId: string,
-    chunks: Array<{ chunkIndex: number; content: string; metadata?: Record<string, unknown> }>,
+    chunks: Array<{
+      chunkIndex: number;
+      content: string;
+      metadata?: Record<string, unknown>;
+      embedding?: number[] | null;
+    }>,
   ): Promise<number> {
     const { data, error } = await this.client.rpc("replace_knowledge_chunks", {
       p_document_id: documentId,
@@ -782,10 +816,20 @@ class SupabaseWorkerStore implements WorkerStore {
         chunkIndex: chunk.chunkIndex,
         content: chunk.content,
         metadata: chunk.metadata ?? {},
+        ...(chunk.embedding?.length ? { embedding: chunk.embedding } : {}),
       })),
     });
     if (error) throw error;
     return Number(data ?? 0);
+  }
+
+  async setKnowledgeIndexStatus(documentId: string, status: string, error: string | null): Promise<void> {
+    const { error: rpcError } = await this.client.rpc("set_knowledge_index_status", {
+      p_document_id: documentId,
+      p_status: status,
+      p_error: error,
+    });
+    if (rpcError) throw rpcError;
   }
 
   async createBotSummaryNote(params: {

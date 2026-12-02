@@ -1,9 +1,14 @@
 import {
+  CITIZEN_DRAFT_SYSTEM_PROMPT,
   DEFAULT_BUSINESS_HOURS,
+  buildDraftUserPrompt,
+  canAttachToCitizen,
   decideBotReply,
   extractProposedFields,
   isWithinBusinessHours,
   jobPayloadSchema,
+  parseBotDraftLlmOutput,
+  policyFromHit,
   type BusinessHours,
 } from "@epuyen/shared";
 import type { JobContext } from "./types.js";
@@ -36,6 +41,7 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
       handoffReason: "paused",
       model: "rules+rag",
       latencyMs: 0,
+      audience: "citizen",
     });
     return;
   }
@@ -54,10 +60,40 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
   const withinHours = isWithinBusinessHours(new Date(), hours, settings.holidays ?? []);
 
   const query = (message.body ?? "").trim();
+  let queryEmbedding: number[] | null = null;
+  if (query && ctx.embedding) {
+    try {
+      const [vector] = await ctx.embedding.embed([query]);
+      queryEmbedding = vector ?? null;
+    } catch {
+      queryEmbedding = null;
+    }
+  }
   const hits =
     query && store.searchKnowledge
-      ? await store.searchKnowledge(payload.orgId, query, 5)
+      ? await store.searchKnowledge(payload.orgId, query, 5, {
+          audience: "citizen",
+          actorAreaIds: [],
+          actorIsAdmin: false,
+          queryEmbedding,
+        })
       : [];
+
+  let llmDraft = null;
+  let model = "rules+rag";
+  if (ctx.chat && hits.length > 0) {
+    try {
+      const raw = await ctx.chat.completeJson({
+        system: CITIZEN_DRAFT_SYSTEM_PROMPT,
+        user: buildDraftUserPrompt(query, hits),
+      });
+      llmDraft = parseBotDraftLlmOutput(raw);
+      if (llmDraft) model = ctx.chatModel ?? "chat";
+    } catch {
+      llmDraft = null;
+      model = "rules+rag";
+    }
+  }
 
   const started = Date.now();
   const decision = decideBotReply({
@@ -80,6 +116,8 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
     hits,
     confidenceThreshold: settings.botConfidenceThreshold ?? 0.55,
     handoffAckSent: Boolean(conversation.handoffAckSentAt),
+    audience: "citizen",
+    llmDraft,
   });
 
   const latencyMs = Date.now() - started;
@@ -99,8 +137,9 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
     confidence,
     handoffReason,
     extractedFields,
-    model: "rules+rag",
+    model,
     latencyMs,
+    audience: "citizen",
   });
 
   if (decision.decision === "silent") return;
@@ -134,4 +173,20 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
     text: decision.replyText.slice(0, 4096),
     senderKind: "bot",
   });
+
+  if (decision.decision !== "answered") return;
+  for (const documentId of decision.attachDocumentIds) {
+    const hit = hits.find((item) => item.documentId === documentId && item.storagePath);
+    if (!hit?.storagePath) continue;
+    if (!canAttachToCitizen(policyFromHit(hit))) continue;
+    await store.enqueueJob(payload.orgId, {
+      type: "send_outbound",
+      lineId: payload.lineId,
+      phone: message.phoneNormalized,
+      text: `Documento oficial: ${hit.title}`.slice(0, 4096),
+      senderKind: "bot",
+      mediaPath: hit.storagePath,
+      knowledgeDocumentId: documentId,
+    });
+  }
 }

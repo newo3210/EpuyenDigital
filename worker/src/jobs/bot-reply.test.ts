@@ -118,6 +118,66 @@ describe("handleBotReply", () => {
     );
 
     expect(store.botRuns[0]?.decision).toBe("answered");
+    expect(store.botRuns[0]?.audience).toBe("citizen");
     expect(store.jobs.some((job) => job.payload.type === "send_outbound")).toBe(true);
+  });
+
+  it("does not answer or attach an internal document on the citizen path", async () => {
+    const store = new MemoryWorkerStore();
+    const messageId = crypto.randomUUID();
+    const conversationId = crypto.randomUUID();
+    store.seedMessage({
+      id: messageId,
+      orgId: store.line.orgId,
+      lineId: store.line.id,
+      phoneNormalized: "5492944000002",
+      kind: "text",
+      body: "procedimiento interno",
+      mediaUrl: null,
+      mediaMime: null,
+      latitude: null,
+      longitude: null,
+      storagePath: null,
+    });
+    store.seedConversation({
+      id: conversationId,
+      orgId: store.line.orgId,
+      lineId: store.line.id,
+      phoneNormalized: "5492944000002",
+      ownerUserId: null,
+      botState: "active",
+      privacyNoticeSentAt: new Date().toISOString(),
+      handoffAckSentAt: null,
+      botAwaitingClarification: false,
+    });
+    store.knowledgeHits.push({
+      chunkId: crypto.randomUUID(),
+      documentId: crypto.randomUUID(),
+      title: "Manual interno",
+      content: "procedimiento interno reservado",
+      score: 0.99,
+      visibility: "internal",
+      citizenUse: "none",
+      internalUse: "summarize",
+      storagePath: "secret.pdf",
+    });
+
+    await handleBotReply(
+      {
+        type: "bot_reply",
+        messageId,
+        conversationId,
+        lineId: store.line.id,
+        orgId: store.line.orgId,
+      },
+      ctx(store),
+    );
+
+    expect(store.botRuns[0]?.audience).toBe("citizen");
+    expect(store.jobs.some((job) => job.payload.type === "send_outbound" && "knowledgeDocumentId" in job.payload)).toBe(
+      false,
+    );
+    const sources = store.botRuns[0]?.sources;
+    expect(Array.isArray(sources) ? sources : []).toEqual([]);
   });
 });
