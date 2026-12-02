@@ -97,6 +97,15 @@ Outbound composer and bot citizen path MUST reject attaching storage objects tag
 | Large PDF ingest complexity | Start with text+PDF text extract; OCR deferred |
 | Scope creep into full DMS | Catalog list+filters MVP; mass import follow-up |
 
+## Round 1 corrections (adversarial FAIL)
+
+- Direct `SELECT` on `knowledge_chunks` is revoked for `authenticated`. Document rows use the operator audience predicate. Catalog list and search stay on SECURITY DEFINER RPCs.
+- Uploads and indexing use the private bucket `knowledge-docs`. Citizen file delivery downloads bytes and sends a buffer. The job does not accept an orphan storage key.
+- Embedding dimension stays `vector(1536)`. A failure or a different length still indexes the text and leaves `index_status = ready` with the reason on `index_error`, so trigram search works.
+- Chat `response_format` defaults to plain text so LM Studio is not required to accept `json_object`. The caller parses JSON from the message content.
+- The panel assistant is the interactive path (timeout, env contract, optional query embedding). It enqueues `assistant_ask` with `recordedRunId`. The worker runs the full handler only when that id is absent.
+- Literal PDF `(...) Tj` extraction is a limited fallback. Operators paste `body_text` for real municipal PDFs until a PDF library is added.
+
 ## Rollback
 
 Feature-flag `MESA_BOT_ENABLED` / org `mesa_bot_enabled`; disable assistant route; documents remain stored; prior trigram path can remain callable if embedding search empty.

@@ -11,7 +11,11 @@
 
 Hay un solo corpus. El vecino por WhatsApp es `citizen`: solo ve orientación pública, con frases cortas y en español institucional, y casi nunca recibe un archivo. El personal del panel es `operator`: puede leer documentos internos de su área o compartidos, y vincular un archivo a una nota o tarea. Eso no manda un WhatsApp.
 
-El filtro ocurre en SQL antes del modelo. El modelo no decide quién puede ver un documento. No hay ajuste de pesos (fine-tuning). Si faltan `LLM_CHAT_BASE_URL` o la clave, el sistema responde con el texto recuperado. LM Studio u otro servidor compatible con OpenAI se configura con esas variables; los embeddings tienen que medir 1536.
+El filtro ocurre en SQL antes del modelo. El modelo no decide quién puede ver un documento. No hay ajuste de pesos (fine-tuning). Si faltan `LLM_CHAT_BASE_URL` o la clave, el sistema responde con el texto recuperado. LM Studio u otro servidor compatible con OpenAI se configura con esas variables. El chat no exige `json_object`: lee el JSON del texto de la respuesta. Los embeddings guardados miden 1536. Si el vector falla o mide otra cosa, el texto igual queda indexado y se puede buscar por similitud de palabras.
+
+Un operador autenticado no puede hacer `SELECT` directo de `knowledge_chunks`. El cuerpo de un documento interno o restringido tampoco es legible para toda la organización: la política de lectura usa la misma regla de audiencia. Listar y buscar sigue siendo por funciones `SECURITY DEFINER`.
+
+El archivo subido vive en el bucket `knowledge-docs`. El worker lee ese bucket. Si el envío al vecino corresponde, descarga los bytes y se los pasa a Evolution. La ruta del storage no se trata como un archivo del disco. El compositor puede indicar el id de un documento público; el servidor arma el trabajo desde la fila y rechaza un archivo interno.
 
 ---
 

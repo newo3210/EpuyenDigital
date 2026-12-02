@@ -42,12 +42,12 @@
 ## 6. Mandatory verification
 
 - [x] 6.1 Review and update existing unit tests affected by bot-decision / knowledge / outbound
-- [x] 6.2 Run unit tests + DB verification; write report under `openspec/changes/audience-aware-knowledge-policy/reports/`
-  - Evidence: `npm test` 717 passed (`reports/unit-tests.md`). pgTAP not run: NO_DOCKER (`reports/db-verification.md`).
-- [x] 6.3 Manual endpoint/RPC testing with curl (agent-executed); report in `reports/`
-  - Evidence: `reports/curl.md` — NO_DOCKER, no API process, no curl executed.
-- [x] 6.4 E2E browser (catalog + assistant + citizen dry_run path) when stack available; honest NO_DOCKER gap otherwise
-  - Evidence: `reports/e2e-browser.md`. Panel component tests only.
+- [ ] 6.2 Run unit tests + DB verification; write report under `openspec/changes/audience-aware-knowledge-policy/reports/`
+  - Evidence: unit tests were run (`reports/unit-tests.md`). pgTAP was not executed: NO_DOCKER (`reports/db-verification.md`). The combined gate is open until Postgres runs.
+- [ ] 6.3 Manual endpoint/RPC testing with curl (agent-executed); report in `reports/`
+  - BLOCKED/NO_DOCKER. `reports/curl.md` records that no API process and no curl ran.
+- [ ] 6.4 E2E browser (catalog + assistant + citizen dry_run path) when stack available; honest NO_DOCKER gap otherwise
+  - BLOCKED/NO_DOCKER. `reports/e2e-browser.md` is a panel-component note, not a browser pass.
 - [x] 6.5 Acceptance matrix from specs (WHEN/THEN copied literally)
   - Evidence: `reports/acceptance-matrix.md`
 - [ ] 6.6 Adversarial review in a **new session** (writer ≠ reviewer)
@@ -60,3 +60,30 @@
   - Evidence: assistant records a panel run and does not enqueue `send_outbound`.
 - [x] 7.3 Do not build full mass-import DMS unless explicitly approved as in-scope addendum
   - Evidence: catalog is single-document upload/register only.
+
+## 8. Adversarial fixes (round 1)
+
+Source: `reports/adversarial-review.md` (FAIL). Check a box only after the evidence line is true.
+
+- [x] 8.1 **B1** Revoke authenticated direct SELECT on `knowledge_chunks`. Restrict `knowledge_documents` SELECT with the operator audience predicate so internal/restricted bodies are not org-wide. pgTAP: JWT operator cannot read internal chunk content. List/search stay on SECURITY DEFINER RPCs.
+  - Evidence: migration `20261202143000_knowledge_rls_storage_guards.sql`; static test `rls-round1-migration.test.ts`; pgTAP `012_knowledge_rls_fixes.test.sql` (written, not executed: NO_DOCKER).
+- [x] 8.2 **B2** Index reads bucket `knowledge-docs` (the upload bucket). Citizen outbound downloads those bytes and passes a buffer to Evolution. A storage key is not a local `readFile` path. Storage failures use `STORAGE_READ_FAILED`.
+  - Evidence: `index-document.test.ts` reads `knowledge-docs` and ignores `animal-media`; a missing object sets `STORAGE_READ_FAILED`. `citizen-attach.test.ts` sends `mediaBytes` and `fileName`.
+- [x] 8.3 **M1** Knowledge `send_outbound` requires `knowledgeDocumentId`, derives `storage_path` from the row, runs `canAttachToCitizen`, and rejects an orphan storage key in `mediaPath`.
+  - Evidence: `sendOutboundJobSchema` issues `ORPHAN_MEDIA_PATH`. Citizen-attach tests block the orphan key and ignore a mismatched `mediaPath`.
+- [x] 8.4 **M2** Composer can enqueue a citizen knowledge send through the guard. The empty `sendMedia` stub is gone.
+  - Evidence: `deliverCitizenKnowledgeFile` enqueues the document id and skips internal files. `message-composer.test.tsx` shows the optional field. The action calls `enqueue_citizen_knowledge_send`.
+- [x] 8.5 **M3** Upsert update assigns `title = v_title`. pgTAP covers admin update and area-lead own/foreign area.
+  - Evidence: static test asserts `set title = v_title`. pgTAP 012 covers the update paths (not executed: NO_DOCKER).
+- [x] 8.6 **M4** Embedding failure or a non-1536 vector still stores text chunks with `index_status = ready` and records the reason. Trigram search can run. `LLM_EMBEDDING_TIMEOUT_MS` exists.
+  - Evidence: `index-document.test.ts` keeps chunks `ready` with `EMBEDDING_FAILED` and `EMBEDDING_DIMENSIONS`. `.env.example` documents `LLM_EMBEDDING_TIMEOUT_MS`.
+- [x] 8.7 **M5** Chat completions do not require `response_format: json_object`. JSON is parsed from message content. A chat failure is logged and the draft falls back to extractive text.
+  - Evidence: `chat-client.test.ts` asserts no `response_format` and parses fenced JSON. Failures log `chat_draft_failed`.
+- [x] 8.8 **M6** The panel assistant is the interactive path (timeout, env contract, query embedding when the client is configured). It enqueues `assistant_ask` with `recordedRunId` so the worker does not draft twice. Jobs without that id still run the full handler.
+  - Evidence: `askAssistantAction` uses `parseLlmClientEnv`, `completeOpenAiJson`, optional `p_query_embedding`, then `enqueue_assistant_ask`. `assistant-ask.test.ts` skips a second draft when `recordedRunId` is set.
+- [x] 8.9 **M7** Tasks 6.2–6.4 stay unchecked: unit tests are not a database, curl, or browser gate. Live pgTAP/curl/E2E remain NO_DOCKER.
+  - Evidence: section 6 boxes 6.2, 6.3, and 6.4 are `[ ]` with BLOCKED/NO_DOCKER notes.
+- [x] 8.10 **M8** `storage_path` must start with `current_org_id()/`. Area ids and share targets must belong to the caller org. Area-lead write rules stay in `knowledge_actor_can_write`.
+  - Evidence: upsert in `20261202143000_knowledge_rls_storage_guards.sql`. Static test checks the prefix. pgTAP 012 rejects a foreign-org path (not executed: NO_DOCKER).
+- [x] 8.11 **Minors** Filter hits before the prompt (m2). Reject ungrounded citation ids and truncate the extractive fallback (m3). Log LLM/storage failures (m5). Validate area ownership (m9). Hide org-wide catalog option for area leads (m7). `list_bot_runs` shows citizen runs. Assistant runs check conversation visibility (m4). PDF extract stays literal-`Tj` only; paste `body_text` is the supported path for real PDFs (m1).
+  - Evidence: `bot-reply.test.ts` keeps internal text out of the prompt. `audience-policy.test.ts` drops an unknown citation. `knowledge-admin.test.tsx` hides the org-wide option for area leads. SQL filters `list_bot_runs` to citizen runs. `extract-text.ts` documents the PDF limit.

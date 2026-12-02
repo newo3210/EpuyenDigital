@@ -38,7 +38,7 @@
 |---|---|---|
 | Presentation / HTTP thin | `(panel)/inbox/**`, `(panel)/assistant`, `(panel)/citizens/**`, `(panel)/tasks/**`, `(panel)/settings/{lines,quick-replies,hours,external-contacts,knowledge}`, `presentation/{inbox,assistant,citizens,tasks,notes,knowledge,whatsapp}/**` | No Supabase imports in presentation. Support renders no mutating controls and cannot attach assistant files. |
 | Application / services | `features/{inbox,citizens,tasks,notes,outbound,knowledge,assistant}/**`, `packages/shared` audience policy, worker jobs (`bot_reply`, `index_document`, `assistant_ask`) | Retrieval ACL is SQL. Generation uses the policy-filtered hits. Delivery rejects internal files before Evolution. |
-| Infrastructure / repositories | `infrastructure/repositories/knowledge.ts`, `worker/src/infrastructure/llm/{chat,embedding}-client.ts`, migrations `20261202120000_audience_aware_knowledge.sql` | `search_knowledge_chunks` is service-role. Operators call `operator_search_knowledge`. |
+| Infrastructure / repositories | `infrastructure/repositories/knowledge.ts`, `worker/src/infrastructure/llm/{chat,embedding}-client.ts`, migrations `20261202120000_audience_aware_knowledge.sql`, `20261202143000_knowledge_rls_storage_guards.sql` | `search_knowledge_chunks` is service-role. Operators call `operator_search_knowledge`. Authenticated cannot `SELECT` `knowledge_chunks`. Document `SELECT` uses the operator audience predicate. |
 | Contracts / schemas | `packages/shared/src/contracts/knowledge-policy.ts`, `domain/audience-policy.ts`, `domain/bot-decision.ts` | Zod rejects `citizen_use=attach` unless visibility is `public_guidance`. LLM drafts are JSON (`answerText`, citations, proposed attaches, confidence). |
 
 ## 3. Data & control flow
@@ -66,19 +66,27 @@ messages.update → delivery_ack → update outbound delivery_status
 Admin or area lead → /settings/knowledge
   → upsert_knowledge_document (visibility, citizen_use, internal_use, share_with_area_ids)
   → invalid citizen attach on internal/restricted is rejected
-  → job index_document → extract text/PDF → chunk → embed when LLM_EMBEDDING_* is set
-     → replace_knowledge_chunks (embedding vector(1536)) or set_knowledge_index_status failed
+  → job index_document reads bucket knowledge-docs (not animal-media)
+     → chunk → embed when the vector is 1536
+     → on embedding failure or another dimension: store text chunks, index_status ready, index_error notes the reason
+     → replace_knowledge_chunks
 
 Citizen WhatsApp → bot_reply audience=citizen
+  → filter hits before the prompt
   → search_knowledge_chunks excludes internal and restricted
-  → chat completion when LLM_CHAT_BASE_URL + LLM_CHAT_API_KEY are set, else extractive text
-  → send_outbound text; media only if canAttachToCitizen
+  → chat completion (response_format defaults to text) when LLM_CHAT_* is set, else extractive text
+  → send_outbound text
+  → a knowledge file requires knowledgeDocumentId; the worker downloads knowledge-docs bytes and sends that buffer
 
 Operator → /assistant
-  → operator_search_knowledge (audience=operator, caller areas)
+  → operator_search_knowledge (audience=operator, caller areas, optional query embedding)
   → runOperatorAsk → record_operator_assistant_run
+  → enqueue assistant_ask with recordedRunId (worker does not draft twice)
   → optional attach_shared_knowledge to a note or task
   → no WhatsApp job
+
+Inbox composer → optional public document id
+  → enqueue_citizen_knowledge_send (policy + storage path from the row, no client mediaPath)
 ```
 
 LLM base URLs are OpenAI-compatible (LM Studio, Tailscale, or cloud). Missing keys fall back to extractive drafts. There is no fine-tuning.
@@ -158,7 +166,8 @@ Encryption: AES-256-GCM via `CREDENTIALS_ENCRYPTION_KEY` (no service-role fallba
 - Pet vision stays in the worker.
 - Knowledge chat and embeddings are OpenAI-compatible HTTP clients (`LLM_CHAT_*`, `LLM_EMBEDDING_*`). LM Studio example: `http://<tailscale-host>:1234/v1`.
 - The model is not the ACL. SQL filters chunks before the prompt. Citizen prompts use institutional Argentine Spanish and must not invent policy.
-- Embeddings are `vector(1536)`. A different dimension fails the index with `EMBEDDING_DIMENSIONS`.
+- Embeddings are `vector(1536)`. A different dimension or a failed embedding call still indexes the text and records the reason. Chat calls default to plain text and parse JSON from the message content so LM Studio is not required to accept `json_object`.
+- `knowledge_chunks` has no authenticated `SELECT`. `knowledge_documents` SELECT follows the operator audience predicate. Catalog list and search stay on SECURITY DEFINER RPCs.
 - No weight training or fine-tuning.
 
 ## 7. Error handling
@@ -192,3 +201,4 @@ Panel media upload (WA-08), `send_mode` settings screen (WA-11), Meta Cloud API,
 | 2026-11-08 | Citizen ficha, manual-source guard, search, merge | `pobladores-ficha` |
 | 2026-11-08 | Tasks, notes, seals, external contacts, case export | `tareas-notas-trazabilidad` |
 | 2026-12-02 | Audience-aware catalog, citizen vs operator retrieval, assistant panel, embeddings | `audience-aware-knowledge-policy` |
+| 2026-12-02 | Revoke direct chunk SELECT, knowledge-docs reads, citizen attach from the document row | `audience-aware-knowledge-policy` |

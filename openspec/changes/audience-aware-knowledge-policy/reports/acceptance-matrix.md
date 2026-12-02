@@ -38,13 +38,13 @@ WHEN/THEN lines are copied from the delta specs. Status is honest: unit or stati
 
 - **WHEN** `audience=operator` and the document allows attach/share
 - **THEN** the assistant result MAY include proposed attach document ids for note/task use
-- **Status:** PASS (unit). Operator decision and `assistant_ask` return proposed ids and enqueue no WhatsApp job.
+- **Status:** PASS (unit). Operator decision and `assistant_ask` return proposed ids and enqueue no WhatsApp job. The panel also enqueues `assistant_ask` with `recordedRunId` so the worker does not draft a second time. Live worker not run (NO_DOCKER).
 
 ### Composer blocks internal file to citizen
 
 - **WHEN** an operator tries to send an internal-only knowledge file on a citizen conversation
 - **THEN** the send is rejected and no Evolution media call is made
-- **Status:** PASS (unit). `executeCitizenKnowledgeSend` and `send_outbound` with `knowledgeDocumentId` stop before Evolution. The inbox composer is still text-only; the guard is the server action plus the worker gate. Browser not exercised (NO_DOCKER).
+- **Status:** PARTIAL. Unit tests reject an internal document before enqueue, and the composer posts an optional document id into `enqueue_citizen_knowledge_send`. The worker blocks the send before Evolution. Browser and live Evolution were not exercised (NO_DOCKER).
 
 ## bot-decision
 
@@ -104,13 +104,13 @@ WHEN/THEN lines are copied from the delta specs. Status is honest: unit or stati
 
 - **WHEN** an admin uploads an active public_guidance PDF and indexing succeeds
 - **THEN** `storage_path` is set, chunks exist, and `index_status` is ready
-- **Status:** PARTIAL. Worker extracts literal PDF text and marks ready in the memory store. Compressed PDFs fail with `PDF_TEXT_UNAVAILABLE`. Storage bucket and admin upload not executed (NO_DOCKER).
+- **Status:** PARTIAL. The index job reads bucket `knowledge-docs` in the memory store and marks literal `(...) Tj` PDFs ready. Compressed municipal PDFs still return `PDF_TEXT_UNAVAILABLE`; paste `body_text` is the supported path. Live storage was not executed (NO_DOCKER).
 
 ### Embedding search used when present
 
 - **WHEN** chunks have embeddings and an audience search runs
 - **THEN** results are ordered by similarity score and only policy-eligible documents appear
-- **Status:** PARTIAL. Index job stores a 1536-vector or fails with `EMBEDDING_DIMENSIONS`. SQL cosine (`extensions.<=>`) not executed (NO_DOCKER). Missing embedding URL falls back to trigram.
+- **Status:** PARTIAL. A 1536-vector is stored. A failed call or any other length still indexes the text with `index_status = ready` and `index_error` set, so trigram search can run. SQL cosine was not executed (NO_DOCKER). The panel passes a query embedding into `operator_search_knowledge` when the embedding client is configured.
 
 ### Admin uploads and indexes
 
@@ -160,7 +160,7 @@ WHEN/THEN lines are copied from the delta specs. Status is honest: unit or stati
 
 - **WHEN** reindex is requested for a document with body or storage content
 - **THEN** prior chunks are replaced, embeddings are written when the embedding client is configured, and `index_status` becomes ready or failed with a recorded reason
-- **Status:** PASS (unit, memory store) for success, bad dimension, and empty body. Live job queue not run (NO_DOCKER).
+- **Status:** PARTIAL. Unit tests on the memory store rebuild chunks, read `knowledge-docs`, and keep text when embeddings fail. Live job queue not run (NO_DOCKER).
 
 ## whatsapp-outbound
 
@@ -168,10 +168,10 @@ WHEN/THEN lines are copied from the delta specs. Status is honest: unit or stati
 
 - **WHEN** send_mode permits delivery and an operator attaches a public_guidance document with `citizen_use=attach`
 - **THEN** the media outbound proceeds under the existing send_mode guard
-- **Status:** PASS (unit). Production send mode records one Evolution send for an allowed public file. Disk read of the storage object was not verified.
+- **Status:** PARTIAL. Unit test: production mode sends the bytes downloaded from `knowledge-docs` for the document row, and ignores a mismatched `mediaPath`. Live Evolution was not called (NO_DOCKER).
 
 ### Internal knowledge attach blocked
 
 - **WHEN** an operator or bot attempts to send an internal knowledge file to a citizen phone
 - **THEN** the send is rejected with a validation/authorization error and Evolution is not called
-- **Status:** PASS (unit). Worker and web guards. No live Evolution call (NO_DOCKER).
+- **Status:** PARTIAL. Unit tests block an internal document and an orphan storage key before Evolution. No live Evolution call (NO_DOCKER).
