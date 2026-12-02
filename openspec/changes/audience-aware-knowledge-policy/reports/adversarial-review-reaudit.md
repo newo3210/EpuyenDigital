@@ -1,83 +1,71 @@
-# Adversarial re-audit - audience-aware-knowledge-policy
+# Adversarial re-audit - audience-aware-knowledge-policy (round 2)
 
 **Reviewer session**: independent (writer != reviewer). Skill: `.cursor/skills/adversarial-review/SKILL.md`.
-**Branch**: `cursor/audience-aware-knowledge-policy-472e` at `dbaff3d` (round-1 fixes `0311187` + docs).
-**Prior review**: `reports/adversarial-review.md` (FAIL: B1-B2, M1-M8, m1-m9).
-**Claimed fixes**: `reports/adversarial-fixes-round1.md`, `tasks.md` section 8.
-**Method**: read the CURRENT code, the new migration `20261202143000_knowledge_rls_storage_guards.sql`, pgTAP 012, the worker jobs, the web actions and the shared contracts. Re-ran `npm test` (100 files, 732 tests passed) and `tsc --noEmit` for `worker`, `packages/shared` and `apps/web` (clean). **No Docker / Supabase**: no SQL, pgTAP, curl, browser or live LM Studio run was possible. Every SQL verdict below is "on paper".
+**Branch**: `cursor/audience-aware-knowledge-policy-472e` at `0a3ec88` (`fix(db): stop authenticated reads of operator bot drafts`).
+**Prior reports**: `reports/adversarial-review.md` (FAIL: B1-B2, M1-M8), re-audit round 1 (FAIL: M-R1 only; its findings are folded in below), `reports/adversarial-fixes-round2.md` (claimed fix).
+**Method**: read the CURRENT migration `20261202160000_bot_runs_select_guard.sql`, pgTAP `013_bot_runs_select_guard.test.sql`, every other reference to `bot_runs` in SQL and TypeScript (`rg`), the web repository and the docs. Re-ran `npm test` (101 files, 735 tests passed) and `tsc --noEmit` for `apps/web`, `packages/shared` and `worker` (clean; `next typegen` in `npm run typecheck` needs `NEXT_PUBLIC_SUPABASE_*` env, an environment issue, not a code issue).
+**No Docker / Supabase** (`docker` is not installed): no SQL, pgTAP, curl, browser or live LM Studio run was possible. Every SQL verdict is "on paper".
 
 ## Verdict
 
-**FAIL (narrow)**. All 2 prior Blockers and all 8 prior Majors are fixed on paper. One new Major remains: the `m4` fix is incomplete and leaves operator assistant drafts (which can quote internal or restricted excerpts) readable by any user who can open the conversation, through a direct `bot_runs` SELECT. Per the skill, one Major keeps the verdict at FAIL. It is a small SQL fix. The rest is `PASS WITH GAPS` material (NO_DOCKER and minors).
+**PASS WITH GAPS.**
 
-Archive is **not advisable yet** (see the end).
+No Blocker and no Major remains. The M-R1 fix closes the `bot_runs` leak by removing the read path instead of narrowing the policy. What is left is the NO_DOCKER gap (SQL never executed) plus minors.
 
-## Re-check of prior Blockers and Majors
+## M-R1 re-check (the only open Major)
 
-| Id | Prior finding | Status now | Evidence in current code |
+| Question | Result | Evidence |
+|---|---|---|
+| Is the broad policy gone? | Yes | Migration line 4: `drop policy if exists bot_runs_select_visible on public.bot_runs`. No later migration recreates it (160000 is the last file in `supabase/migrations`). |
+| Can `authenticated` still `SELECT` the table? | No | Line 5: `revoke select on table public.bot_runs from public, anon, authenticated`. The original grant (`20261108200000_chatbot_llm.sql:422`, `grant select ... to authenticated`) was table-level, and the audience migration added no column-level grant, so the table-level revoke is sufficient. RLS stays enabled, so even a regrant would fall back to no policy = no rows. |
+| Does any other path expose `bot_runs`? | No | `rg` over `supabase/`, `apps/`, `worker/`, `packages/`: only `list_bot_runs` (SECURITY DEFINER, filters `audience = 'citizen'`) and `list_operator_assistant_runs` (SECURITY DEFINER) read it for users. No view, no SECURITY INVOKER function, no realtime publication (`supabase_realtime` is only given `conversations`, `messages`, `conversation_events`). The web app only calls `list_bot_runs` (`infrastructure/repositories/knowledge.ts:72`); no `.from('bot_runs')` exists. |
+| Is the operator-draft RPC correct? | Yes, on paper | Requires an operator-class role. Optional `p_conversation_id` must be in the caller's org and pass `conversation_visible_to_caller`. Rows require `org_id = current_org_id()`, `audience = 'operator'`, and `actor_user_id = auth.uid()` or role in (`admin`, `support`). `set search_path = ''`, all objects schema-qualified, execute revoked from `public, anon`. |
+| Does `create or replace` of `list_bot_runs` clash with the earlier definition? | No | Same signature and same `returns table` columns as `20261202143000` (lines 433-471), so replace is legal; it is now a faithful re-statement. |
+| Is the worker affected? | No | The worker writes and reads `bot_runs` with the service role (bypasses RLS and keeps its grants; the revoke touches only `public, anon, authenticated`). `record_operator_assistant_run` and `enqueue_assistant_ask` are SECURITY DEFINER. |
+| Is there a test for the leak? | Yes (not executed) | pgTAP 013 (`plan(8)`, 8 assertions): `has_table_privilege` is false, `throws_ok 42501` on direct operator-draft select, citizen run still listed, drafts hidden from the thread RPC, other operator gets 0 drafts, area lead gets only their own, admin gets 2, admin thread RPC hides drafts. Seed data mirrors the 011 seed (same columns for `org_settings`, `whatsapp_lines`, `conversations`); conversation is in the operator's area so `conversation_visible_to_caller` should pass. Static test `rls-round2-bot-runs.test.ts` passes (3 tests). |
+| Docs and spec aligned? | Yes | Spec scenarios, `design.md`, acceptance matrix row "Operator drafts are not readable through direct bot_runs SELECT" (PARTIAL), `ARCHITECTURE_SDD.md` (line 173), `STUDENT_DECISION_LOG.md` (line 18), `docs/data-model.md`. `tasks.md` and matrix do not claim execution. |
+
+**M-R1: Closed on paper.**
+
+## Re-check of earlier Blockers and Majors (no regression found)
+
+| Id | Status | Note |
+|---|---|---|
+| B1 chunk and document body leak | Closed on paper | Unchanged since round 1: chunk SELECT revoked, document SELECT goes through the audience predicate. Round 2 touched only `bot_runs`. |
+| B2 wrong bucket / storage key to `readFile` | Closed | Unit tests pass; live storage not run. |
+| M1-M8 | Closed (M3, M5, M8 on paper) | No code in this round touches them. `git show --stat 0a3ec88` changes no worker file. |
+
+## Remaining findings (none blocks archive)
+
+| # | Severity | Finding | Suggested action |
 |---|---|---|---|
-| B1 | Any org member could `SELECT` every document body and chunk | **Closed on paper** | `20261202143000...sql`: `drop policy knowledge_chunks_select_org` + `revoke select on knowledge_chunks from public, anon, authenticated`. `knowledge_documents_select_org` is dropped and replaced by `knowledge_documents_select_audience`, which calls the SECURITY DEFINER wrapper `knowledge_document_visible_to_caller` (operator predicate, caller areas, admin flag). `rg` finds no `from('knowledge_chunks')` in `apps/`. pgTAP 012 has `42501` on direct chunk select and 0-row checks for a restricted document of another area. **Not executed.** |
-| B2 | Index read the wrong bucket; citizen send passed a storage key to `readFile` | **Closed on paper** | `index-document.ts` reads `readStorage(path, { bucket: KNOWLEDGE_DOCS_BUCKET })` and sets `STORAGE_READ_FAILED` (no swallowed `EMPTY_DOCUMENT`). `supabase-store.ts` `readStorage` takes `options.bucket`. `send-outbound.ts` downloads bytes from `knowledge-docs` and calls `evolution.sendImage({ mediaBytes, mime, fileName })`. `evolution/client.ts` uses bytes first and `readFile` only for a bundled local path. Unit tests `index-document.test.ts` and `citizen-attach.test.ts` pass. Live storage and Evolution not run. |
-| M1 | Worker guard was opt-in and bypassable | **Closed** | `sendOutboundJobSchema.superRefine` rejects a non-bundled `mediaPath` without `knowledgeDocumentId` (`ORPHAN_MEDIA_PATH`). `handleSendOutbound` blocks that case (also on schema failure), loads the document, checks `orgId`, `canAttachToCitizen`, org prefix on `storage_path`, and ignores the payload `mediaPath` when a document id exists. Tests: id with mismatched path, orphan key, internal document. Residual: see m-R6. |
-| M2 | Composer action was dead code with an empty `sendMedia` | **Closed** | `sendComposerTextAction` calls `sendCitizenKnowledgeFileAction` when `knowledgeDocumentId` is posted. The action reads `get_knowledge_attach_policy`, runs the guard, and calls `enqueue_citizen_knowledge_send` (SQL re-checks visibility, attach flags, expiry, org-owned path, conversation visibility; payload carries no `mediaPath`). The stub is gone. UX is a raw UUID text input (m-R5). |
-| M3 | `set title = title` ambiguity on update | **Closed on paper** | Migration upsert uses `v_title` and `set title = v_title`. pgTAP 012 covers admin update, area-lead own area, foreign area `FORBIDDEN`. Not executed. |
-| M4 | Wrong embedding dimension or failure made the document unsearchable | **Closed** | `index-document.ts` keeps text chunks with `embedding = null`, sets `ready` and records `EMBEDDING_FAILED` / `EMBEDDING_DIMENSIONS` in `index_error`; logs `embedding_skipped`. `LLM_EMBEDDING_TIMEOUT_MS` exists in `env.ts`, `worker/src/index.ts`, `.env.example`. Panel and assistant job only pass a vector of length 1536. |
-| M5 | `json_object` always sent | **Closed on paper** | `openai-compatible.ts` defaults to plain text, parses fenced or embedded JSON, and retries as text on HTTP 400 when `json_object` was requested. `LLM_CHAT_RESPONSE_FORMAT` default `text`. Unit test asserts no `response_format`. Live LM Studio call not made (NO_DOCKER-class gap). |
-| M6 | Panel bypassed the job, raw `fetch`, no timeout | **Closed (design smell remains)** | `askAssistantAction` uses the shared client with `parseLlmClientEnv`, timeout and an optional query embedding (`p_query_embedding` on `operator_search_knowledge`). The job is enqueued with `recordedRunId` so the worker does not draft twice. Residual: m-R4. |
-| M7 | `tasks.md` ticked gates that never ran | **Closed** | 6.2, 6.3, 6.4, 6.6 are `[ ]` with BLOCKED / NO_DOCKER notes. The matrix labels SQL rows PARTIAL. The 8.9 checkbox only records that the unchecking happened. |
-| M8 | `storage_path` was caller-controlled | **Closed for org scope, partial for area scope** | Upsert requires `storage_path like current_org_id() || '/%'`, rejects `..`, validates `p_area_id` and each share id against the org (m9 closed). pgTAP 012 covers a foreign-org path, a foreign-org area and a foreign-org share. Residual: m-R2, m-R3. |
-
-### Prior minors
-
-| Id | Status |
-|---|---|
-| m1 PDF extract | Open and honest. Documented limitation, paste `body_text` is the supported path. |
-| m2 filter before prompt | Closed (`bot-reply.ts` and `assistant-ask.ts` call `filterHitsForAudience` before `buildDraftUserPrompt`; test added). |
-| m3 citation grounding | Closed (`draftIsGrounded`, excerpt cap). Side effect: a model that omits `citationChunkIds` always falls back to the excerpt. |
-| m4 auditability | **Not closed** for direct table reads. See M-R1. |
-| m5 observability | Closed (reason-coded logs, distinct `STORAGE_READ_FAILED`). |
-| m6 policy semantics | Open. Still needs a human decision (org-wide `internal` with null area; area lead authorizing `attach`). Not recorded as a decision in `design.md`. |
-| m7 UX | Half closed. Org-wide option hidden for area leads. A blocked citizen send still persists a `blocked` outbound row (worker `block()` and orphan branch). |
-| m8 pgTAP 010 | Not executed. 010 seeds `ready` documents, so a regression is unlikely on paper. |
-| m9 org validation of areas | Closed on paper. |
-
-## New and remaining findings
-
-| # | Severity | Area | Finding | Evidence | Suggested fix |
-|---|---|---|---|---|---|
-| M-R1 | **Major** | RLS / leakage (incomplete m4 fix) | `bot_runs_select_visible` (set in `20261202120000...sql` lines 861-884) first branch allows any row whose `conversation_id` is a conversation the caller can see, with no audience check. `authenticated` still has `grant select on public.bot_runs` (`20261108200000_chatbot_llm.sql` line 422). `record_operator_assistant_run` accepts a `p_conversation_id` and stores operator `answer` and `sources`. An admin or lead who asks the panel assistant from a conversation therefore writes a draft that may quote an internal or restricted excerpt, and every other user who can open that conversation can read it with `from('bot_runs').select('answer,sources')`. The round-1 fix only filtered `list_bot_runs` to `audience = 'citizen'`. This is the same privilege class as B1 and contradicts "SHALL NOT be world-readable to all operators". | `20261202143000...sql` lines 433-472 (RPC filtered) versus the unchanged policy; `rg "on public.bot_runs"` shows no later policy or revoke. pgTAP 012 has no `bot_runs` read test. | **SQL**: change the policy so the conversation branch also requires `audience = 'citizen'`, and keep the operator branch (`actor_user_id = auth.uid()` or admin/support). Add pgTAP: operator B cannot select operator run of operator A on a shared conversation. Update the acceptance matrix row "Ask while thread claimed". |
-| m-R2 | Minor | SQL | Backslash guard is ineffective: `v_storage like '%\%'` uses the default LIKE escape, so the pattern means "ends with a literal `%`", not "contains a backslash". Harmless on Supabase storage, but the check does what its author did not intend. | Migration upsert, storage checks. | Use `position(E'\\' in v_storage) > 0`. |
-| m-R3 | Minor | Storage ownership | Prefix is org-scoped only. An area lead could still point a document of their area at another area's object path in the same org if the path is known (UUID-prefixed, not guessable). The web action also uploads with the service role before the RPC authorizes the area, so a rejected save leaves an orphan object. | Migration upsert; `features/knowledge/actions.ts` (upload, then RPC; no cleanup). | Accept as residual or require the path to match an object created by that request; delete the upload when the RPC fails. |
-| m-R4 | Minor | Assistant design | `assistant_ask` enqueued with `recordedRunId` is a no-op job (returns an empty outcome and records nothing). If `enqueue_assistant_ask` fails after the run was recorded, the user sees an error although the run exists. No consumer reads the worker result. | `assistant-ask.ts` lines 35-46; `askAssistantAction` end. | Either stop enqueueing when the panel already answered, or make the job the single path. Not a leak. |
-| m-R5 | Minor | UX | The composer attach is a free-text document id field with no catalog picker, and the attach branch skips `ensure_owner_for_reply`. | `message-composer.tsx` lines 41-49; `outbound/actions.ts` lines 34-38. | Pick from `list_knowledge_documents` filtered to `citizen_use = attach`; claim the thread. |
-| m-R6 | Minor | Defense in depth | `isBundledLocalMediaPath` accepts any absolute path, so a `send_outbound` job with `mediaPath: "/etc/..."` and no document id would still be read from disk. Only the service role and SECURITY DEFINER RPCs insert jobs (`jobs` has RLS enabled and no client policies), so it is not reachable by users today. | `jobs.ts` line 22; `send-outbound.ts` line 81. | Allow-list the bundled asset directory in the worker instead of any absolute path. |
-| m-R7 | Minor | Verification | The whole SQL surface (new 500-line migration, pgTAP 010, 011, 012, the search predicate, RLS, upsert update path) was never executed. This is the main risk left after the code review. | `reports/db-verification.md`, `adversarial-fixes-round1.md` "Remaining gaps". | Run `npm run test:db` with Docker before archive. See also curl, browser, LM Studio live call. |
-| m-R8 | Minor | LLM output | Because a draft without `citationChunkIds` is discarded, small local models that ignore that field will always produce the raw excerpt, and the failure is not logged. | `audience-policy.ts` `draftIsGrounded` and `composeGroundedReply`. | Log `draft_ungrounded` so the gap is visible. |
+| G1 | Gap (NO_DOCKER, honest) | pgTAP 010, 011, 012, 013, the 160000 migration itself, curl, browser, and a live LM Studio call were never executed. The SQL for B1, M8 and M-R1 is verified by reading only. | Run `npm run test:db` on a Docker machine, or record an explicit human acceptance. |
+| m-R9 | Minor (design question) | `list_operator_assistant_runs` lets `support` read every operator draft in the org. A draft written by an area lead can quote a `restricted` excerpt of that lead's area, while support's own knowledge search excludes restricted documents (areas empty, not admin). So support can read, through a draft, text it could not retrieve itself. Spec and design state this on purpose ("admin and support"), support is already org-wide on conversations, and no UI calls the RPC yet. | Human decision: keep, or limit support to `citizen`-safe drafts or to the author. Record it in `design.md`. |
+| m-R10 | Minor | `list_operator_assistant_runs` has no caller in the web app (documented in round-2 fixes). The panel shows the draft from the action response only, so the read path is untested end to end. | Wire a history query later, or leave as is. |
+| m6 | Question | Policy semantics (org-wide `internal` with null area; area lead authority over citizen `attach`) are still not recorded as a decision. | Human decision. |
+| m1 | Minor, documented | PDF text extraction is a stub; pasted `body_text` is the supported path. | None. |
+| m-R2 | Minor | Backslash guard `like '%\%'` does not test for a backslash. | `position(E'\\' in v_storage) > 0`. |
+| m-R3 | Minor | Storage prefix is org-scoped only; a rejected save leaves an uploaded orphan object. | Accept or clean up. |
+| m-R4 | Minor | `assistant_ask` with `recordedRunId` is a no-op job. | Simplify later. |
+| m-R5 | Minor | Composer attach is a raw UUID field; the attach branch skips `ensure_owner_for_reply`. | UX follow-up. |
+| m-R6 | Minor | `isBundledLocalMediaPath` accepts any absolute path (not reachable by users; jobs are service-role only). | Allow-list a directory. |
+| m-R8 | Minor | Ungrounded model drafts fall back to the excerpt without a log line. | Log `draft_ungrounded`. |
+| m7 | Minor | A blocked citizen send still persists a `blocked` outbound row. | Follow-up. |
 
 ## Verification artifacts check
 
-- `tasks.md`: honest (6.2, 6.3, 6.4, 6.6 unchecked). Section 8 boxes are ticked with evidence that is unit or static-SQL only, each note says "not executed: NO_DOCKER" where it applies.
-- Acceptance matrix: SQL-dependent rows PARTIAL; no row overstated now. Missing rows: direct `bot_runs` SELECT, and `list_bot_runs` audience filter.
-- `ARCHITECTURE_SDD.md` and `STUDENT_DECISION_LOG.md` were updated for the round-1 behavior (direct SELECT revoked, `knowledge-docs`, `enqueue_citizen_knowledge_send`, `recordedRunId`). They do not mention the `bot_runs` read path.
-- Test results: `npm test` 732 passed, type checks clean. This confirms the TypeScript and the static SQL string tests, not Postgres behavior.
-
-## Remaining issues table (summary)
-
-| Id | Severity | Blocks archive |
-|---|---|---|
-| M-R1 `bot_runs` direct SELECT leaks operator drafts tied to a conversation | **Major** | Yes |
-| m-R7 SQL, pgTAP, curl, browser, LM Studio never executed | Gap (NO_DOCKER, honest) | Needs human OK or a Docker run |
-| m6 policy semantics decision | Question | Human decision |
-| m1 PDF text extraction is a stub | Minor (documented) | No |
-| m-R2, m-R3, m-R4, m-R5, m-R6, m-R8, m7 blocked row | Minor | No |
+- `tasks.md`: honest (6.2, 6.3, 6.4, 6.6 stay unchecked with NO_DOCKER notes). 6.6 should be ticked only after the Docker run or an explicit human acceptance.
+- Acceptance matrix: SQL rows PARTIAL; the new bot_runs row is PARTIAL and says "not executed". No overstated row found.
+- `ARCHITECTURE_SDD.md` and `STUDENT_DECISION_LOG.md` are updated for this change (both mention the `bot_runs` read path).
+- Tests: `npm test` 735 passed; `tsc --noEmit` clean for web, shared, worker. This proves the TypeScript and the static SQL string tests, not Postgres behavior.
 
 ## Archive recommendation
 
-**Do not archive yet.**
+**Archive may proceed conditionally** (verdict PASS WITH GAPS), in this order:
 
-1. Fix M-R1 in a new migration (spec scenario first: "Operator drafts are not readable through direct `bot_runs` SELECT by other conversation viewers"), then add the pgTAP case. This is the only Major left.
-2. Run `npm run test:db` (pgTAP 010, 011, 012) on a machine with Docker. If that cannot happen, the human must explicitly accept the NO_DOCKER gap in writing, because the ACL core (B1 and M8 in particular) is only verified on paper.
-3. Make the m6 decision (org-wide `internal` with null area; area lead authority over citizen `attach`) and record it in `design.md`.
-4. Re-run this re-audit in a fresh session. Expected result after step 1 and an accepted or closed NO_DOCKER gap: **PASS WITH GAPS**.
+1. **Before `/opsx:archive`**, either run `npm run test:db` (pgTAP 010-013) on a machine with Docker, or have the human owner accept the NO_DOCKER gap G1 in writing (one line in `tasks.md` 6.6 or the PR). The ACL core (B1, M8, M-R1) has only been read, never executed. If the Docker run fails, reopen the change and treat any pgTAP failure as a fix-before-archive item.
+2. Decide m-R9 and m6 and note the decision in `design.md` (can be a one-line "accepted").
+3. Confirm `ARCHITECTURE_SDD.md` and `STUDENT_DECISION_LOG.md` are in the archive commit (both present and current).
+4. Remaining minors can be tracked as follow-ups; none needs a code change before archive.
 
-`tasks.md` 6.6 stays unchecked until that final session.
+Without step 1 the honest status is "ready to archive, not verified live".
