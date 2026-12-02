@@ -105,6 +105,88 @@ describe("decideBotReply", () => {
     });
     expect(handoff.decision).toBe("handoff");
   });
+
+  it("never answers a citizen from an internal document", () => {
+    const result = decideBotReply({
+      ...base,
+      hits: [
+        {
+          chunkId: "c-int",
+          documentId: "d-int",
+          title: "Manual interno",
+          content: "Procedimiento reservado de obras.",
+          score: 0.99,
+          visibility: "internal",
+          citizenUse: "none",
+          internalUse: "summarize",
+        },
+      ],
+    });
+    expect(result.decision).toBe("asked_clarification");
+    if (result.decision !== "silent") {
+      expect(result.sources).toEqual([]);
+      expect(result.attachDocumentIds).toEqual([]);
+      expect(result.audience).toBe("citizen");
+    }
+  });
+
+  it("drafts citizen guidance without a file when use is summarize_only", () => {
+    const result = decideBotReply({
+      ...base,
+      hits: [
+        {
+          chunkId: "c1",
+          documentId: "d1",
+          title: "Rentas",
+          content: "Rentas atiende de 8 a 14.",
+          score: 0.9,
+          visibility: "public_guidance",
+          citizenUse: "summarize_only",
+          internalUse: "cite",
+        },
+      ],
+    });
+    expect(result.decision).toBe("answered");
+    if (result.decision !== "silent") {
+      expect(result.replyText).toContain("8 a 14");
+      expect(result.replyText).not.toContain("Fuente:");
+      expect(result.attachDocumentIds).toEqual([]);
+    }
+  });
+
+  it("lets an operator propose a shareable attachment and refuses empty knowledge", () => {
+    const answered = decideBotReply({
+      ...base,
+      audience: "operator",
+      actorAreaIds: ["22222222-2222-4222-8222-222222222222"],
+      hits: [
+        {
+          chunkId: "c1",
+          documentId: "d1",
+          title: "Protocolo",
+          content: "Pasos de inspección edilicia.",
+          score: 0.91,
+          visibility: "internal",
+          citizenUse: "none",
+          internalUse: "share_cross_area",
+          areaId: "11111111-1111-4111-8111-111111111111",
+          shareWithAreaIds: ["22222222-2222-4222-8222-222222222222"],
+        },
+      ],
+    });
+    expect(answered.decision).toBe("answered");
+    if (answered.decision !== "silent") {
+      expect(answered.audience).toBe("operator");
+      expect(answered.attachDocumentIds).toEqual(["d1"]);
+    }
+
+    const empty = decideBotReply({ ...base, audience: "operator", hits: [] });
+    expect(empty.decision).toBe("handoff");
+    if (empty.decision !== "silent") {
+      expect(empty.replyText).toContain("No hay información oficial suficiente");
+      expect(empty.attachDocumentIds).toEqual([]);
+    }
+  });
 });
 
 describe("chunkKnowledgeText", () => {

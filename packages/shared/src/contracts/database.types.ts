@@ -479,22 +479,37 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: { "result_kind": string,"result_id": string,"result_at": string,"result_label": string | null,"result_detail": string | null }[]
                            },
 "upsert_knowledge_document":
-{ Args: { "p_id": string | null,"p_title": string,"p_source_kind": string,"p_body_text": string | null,"p_storage_path": string | null,"p_area_id": string | null,"p_is_active": boolean,"p_valid_until": string | null }; Returns: { "result_id": string,"result_hint": string }[]
+{ Args: { "p_id": string | null,"p_title": string,"p_source_kind": string,"p_body_text": string | null,"p_storage_path": string | null,"p_area_id": string | null,"p_is_active": boolean,"p_valid_until": string | null,"p_visibility"?: string,"p_citizen_use"?: string,"p_internal_use"?: string,"p_share_with_area_ids"?: string[] }; Returns: { "result_id": string,"result_hint": string }[]
                            },
 "set_org_bot_paused":
 { Args: { "p_paused": boolean }; Returns: { "result_hint": string }[]
                            },
 "list_knowledge_documents":
-{ Args: Record<PropertyKey, never>; Returns: { "result_id": string,"result_title": string,"result_source_kind": string,"result_is_active": boolean,"result_index_status": string,"result_valid_until": string | null,"result_area_id": string | null,"result_updated_at": string }[]
+{ Args: { "p_area_id"?: string | null,"p_visibility"?: string | null,"p_is_active"?: boolean | null,"p_index_status"?: string | null,"p_include_org_wide"?: boolean }; Returns: { "result_id": string,"result_title": string,"result_source_kind": string,"result_is_active": boolean,"result_index_status": string,"result_valid_until": string | null,"result_area_id": string | null,"result_updated_at": string,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_share_with_area_ids": string[] }[]
+                           },
+"operator_search_knowledge":
+{ Args: { "p_query": string,"p_limit"?: number }; Returns: { "result_chunk_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
+                           },
+"get_knowledge_attach_policy":
+{ Args: { "p_document_id": string }; Returns: { "result_id": string,"result_title": string,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_is_active": boolean,"result_valid_until": string | null,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
+                           },
+"attach_shared_knowledge":
+{ Args: { "p_document_id": string,"p_task_id"?: string | null,"p_conversation_id"?: string | null,"p_target_area_id"?: string | null }; Returns: { "result_link_id": string,"result_note_id": string,"result_hint": string }[]
+                           },
+"record_operator_assistant_run":
+{ Args: { "p_decision": string,"p_answer": string,"p_sources": Json,"p_confidence": number | null,"p_model": string | null,"p_conversation_id"?: string | null,"p_handoff_reason"?: string | null }; Returns: string
                            },
 "list_bot_runs":
 { Args: { "p_conversation_id": string }; Returns: { "result_id": string,"result_decision": string,"result_answer": string | null,"result_confidence": number | null,"result_handoff_reason": string | null,"result_sources": Json,"result_topic": string | null,"result_urgency": string | null,"result_created_at": string }[]
                            },
 "search_knowledge_chunks":
-{ Args: { "p_org_id": string,"p_query": string,"p_limit"?: number }; Returns: { "result_chunk_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number }[]
+{ Args: { "p_org_id": string,"p_query": string,"p_limit"?: number,"p_audience"?: string,"p_actor_area_ids"?: string[],"p_actor_is_admin"?: boolean,"p_query_embedding"?: string | null }; Returns: { "result_chunk_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
                            },
 "insert_bot_run":
-{ Args: { "p_org_id": string,"p_conversation_id": string,"p_trigger_message_id": string | null,"p_decision": string,"p_answer": string | null,"p_sources": Json,"p_confidence": number | null,"p_handoff_reason": string | null,"p_suggested_area_id": string | null,"p_topic": string | null,"p_urgency": string | null,"p_extracted_fields": Json,"p_model": string | null,"p_latency_ms": number | null,"p_tokens_in": number | null,"p_tokens_out": number | null }; Returns: string
+{ Args: { "p_org_id": string,"p_conversation_id": string | null,"p_trigger_message_id": string | null,"p_decision": string,"p_answer": string | null,"p_sources": Json,"p_confidence": number | null,"p_handoff_reason": string | null,"p_suggested_area_id": string | null,"p_topic": string | null,"p_urgency": string | null,"p_extracted_fields": Json,"p_model": string | null,"p_latency_ms": number | null,"p_tokens_in": number | null,"p_tokens_out": number | null,"p_audience"?: string,"p_actor_user_id"?: string | null }; Returns: string
+                           },
+"set_knowledge_index_status":
+{ Args: { "p_document_id": string,"p_status": string,"p_error": string | null }; Returns: undefined
                            },
 "replace_knowledge_chunks":
 { Args: { "p_document_id": string,"p_chunks": Json }; Returns: number

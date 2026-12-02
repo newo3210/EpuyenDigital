@@ -40,7 +40,10 @@ const envSchema = z.object({
   LLM_CHAT_MODEL: z.string().default("gpt-4o-mini"),
   LLM_CHAT_BASE_URL: z.string().url().optional(),
   LLM_CHAT_API_KEY: z.string().optional(),
+  LLM_CHAT_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   LLM_EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
+  LLM_EMBEDDING_BASE_URL: z.string().url().optional(),
+  LLM_EMBEDDING_API_KEY: z.string().optional(),
   BOT_KILL_SWITCH: z
     .string()
     .optional()

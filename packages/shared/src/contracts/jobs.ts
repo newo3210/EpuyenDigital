@@ -30,6 +30,8 @@ export const sendOutboundJobSchema = z.object({
   /** Absolute or worker-relative path to an image file (e.g. location help) */
   mediaPath: z.string().min(1).optional(),
   senderKind: z.enum(["bot", "operator", "system"]).optional(),
+  /** Knowledge document to attach. The send path rejects it unless citizen attach is allowed. */
+  knowledgeDocumentId: z.string().uuid().optional(),
 });
 
 export const analyzeTraitsJobSchema = z.object({
@@ -58,6 +60,18 @@ export const indexDocumentJobSchema = z.object({
   orgId: z.string().uuid(),
 });
 
+// Assistant ask - panel operator question. It must not send WhatsApp by itself.
+export const assistantAskJobSchema = z.object({
+  type: z.literal("assistant_ask"),
+  orgId: z.string().uuid(),
+  actorUserId: z.string().uuid(),
+  question: z.string().min(1).max(4000),
+  actorAreaIds: z.array(z.string().uuid()).default([]),
+  actorIsAdmin: z.boolean().default(false),
+  conversationId: z.string().uuid().nullable().optional(),
+  taskId: z.string().uuid().nullable().optional(),
+});
+
 export const transcribeAudioJobSchema = z.object({
   type: z.literal("transcribe_audio"),
   messageId: z.string().uuid(),
@@ -83,6 +97,7 @@ export const jobPayloadSchema = z.discriminatedUnion("type", [
   indexDocumentJobSchema,
   transcribeAudioJobSchema,
   summarizeMediaJobSchema,
+  assistantAskJobSchema,
 ]);
 
 export type JobPayload = z.infer<typeof jobPayloadSchema>;
