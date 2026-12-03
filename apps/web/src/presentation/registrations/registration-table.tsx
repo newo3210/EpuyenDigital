@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatRegistrationDate, valueLabel } from '@/features/registrations/view-model';
+import { formatCalendarDate, formatRegistrationDate, valueLabel } from '@/features/registrations/view-model';
 import { esAR } from '@/i18n/es-AR';
 import type { RegistrationRow } from '@/infrastructure/repositories/registrations';
 
@@ -32,6 +32,9 @@ export function RegistrationTable({ areaSlug, rows, searching }: RegistrationTab
             <th scope="col" className="px-3 py-2 font-medium">{copy.columns.species}</th>
             <th scope="col" className="px-3 py-2 font-medium">{copy.columns.owner}</th>
             <th scope="col" className="px-3 py-2 font-medium">{copy.columns.date}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">{copy.columns.attentionCalls}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">{copy.columns.infractions}</th>
+            <th scope="col" className="px-3 py-2 font-medium">{copy.columns.lastRabies}</th>
             <th scope="col" className="px-3 py-2 text-right font-medium">{copy.columns.photos}</th>
           </tr>
         </thead>
@@ -50,6 +53,9 @@ export function RegistrationTable({ areaSlug, rows, searching }: RegistrationTab
               <td className="px-3 py-2">{valueLabel('species', row.species)}</td>
               <td className="px-3 py-2">{row.ownerName ?? copy.notProvided}</td>
               <td className="tabular whitespace-nowrap px-3 py-2">{formatRegistrationDate(row.createdAt)}</td>
+              <td className="tabular px-3 py-2 text-right">{row.attentionCallCount}</td>
+              <td className="tabular px-3 py-2 text-right">{row.infractionCount}</td>
+              <td className="tabular whitespace-nowrap px-3 py-2">{formatCalendarDate(row.lastRabiesOn)}</td>
               <td className="tabular px-3 py-2 text-right">{row.photoCount}</td>
             </tr>
           ))}

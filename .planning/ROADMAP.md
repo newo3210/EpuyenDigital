@@ -13,6 +13,7 @@ Se construye de abajo hacia arriba: primero la base (auth, roles, áreas, Supaba
 - [ ] **Phase 1: Fundación** - Repo, Supabase, auth, roles, áreas, RLS por organización y área, registro de errores
 - [ ] **Phase 2: Canal WhatsApp** - Evolution API: webhook seguro, entrada con adjuntos, salida multimedia, modo de envío seguro
 - [x] **Phase 2.1: Registro de mascotas Inspectoría (INSERTED)** - MVP suelto WhatsApp: ciudadano + animal geolocalizado, fotos, ID municipal; integra después a Mesa de Entrada
+- [ ] **Phase 2.2: Inspectoría enforcement y mapa (INSERTED)** - Llamadas a atención, infracciones, ficha antirrábica, fallecimiento, mapa del padrón
 - [ ] **Phase 3: Panel de mensajería** - Cola de triage FIFO, claim, delegación con aceptación, eventos, tiempo real, flags
 - [ ] **Phase 4: Pobladores** - Registro automático, ficha editable, registro progresivo, timeline, duplicados
 - [ ] **Phase 5: Tareas, notas y trazabilidad** - Tareas delegables a áreas y números externos, resultado de cierre, auditoría atómica
@@ -34,6 +35,19 @@ Se construye de abajo hacia arriba: primero la base (auth, roles, áreas, Supaba
 **Plans**: OpenSpec change `inspectoria-pet-registry-bot` — **archived** `openspec/changes/archive/2026-10-12-inspectoria-pet-registry-bot`
 **Out of this phase**: caballo, planteles, panel operador, PDF/QR, aprobación humana
 **Follow-ups**: live `supabase test db`; Evolution QR on `+5492944216586`; integrate into Mesa de Entrada panel later
+
+### Phase 2.2: Inspectoría enforcement y mapa (INSERTED)
+**Goal**: Un inspector registra llamadas a atención, actas (archivo), fichas antirrábicas y fallecimiento sobre el animal, ve los contadores en la lista de Registros y ve el padrón en un mapa.
+**Depends on**: Phase 2.1 panel (`inspectoria-production-panel` registrations detail).
+**Requirements**: INSP-PET-09, INSP-PET-10, INSP-PET-11, INSP-PET-12, INSP-PET-13, INSP-PET-14, INSP-PET-15, INSP-PET-16
+**Success Criteria** (what must be TRUE):
+  1. Una llamada a atención incrementa el contador persistido en el animal y en la lista; solo un admin puede anularla
+  2. Una infracción (imagen o PDF) queda ligada al dueño y al animal; el fallecido no acepta nuevas actas ni llamadas ni fichas
+  3. Cargar antirrábica guarda el archivo y muestra la fecha de la última vacuna
+  4. El detalle muestra un mapa del punto; la pestaña Mapa de Registros muestra todos los puntos del área
+  5. Transferir y “ver relacionadas con el dueño” están visibles como Próximamente
+**Plans**: OpenSpec change `inspectoria-pet-enforcement`
+**Out of this phase**: panel de infracciones del dueño, transferencia real, WhatsApp, tipos/multas
 
 ### Phase 1: Fundación
 **Goal**: Un admin puede entrar al panel, crear áreas y operadores con roles, y la base de datos garantiza aislamiento por organización y área.

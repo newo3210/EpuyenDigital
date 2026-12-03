@@ -1,0 +1,22 @@
+change: inspectoria-pet-enforcement
+status: approved
+created: 2026-10-22
+approved: 2026-10-22
+approved_by: human (product owner)
+approval_notes: >
+  Plan approved with amendments: deceased animals cannot receive attention calls,
+  infractions, or rabies cards; attention/infraction counters are persisted on the
+  animal and shown on the Registrations list; add rabies-card upload with last
+  vaccination date (INSP-PET-16).
+roadmap_phase: "2.2 INSERTED — Inspectoría pet enforcement + map"
+requirements: [INSP-PET-09, INSP-PET-10, INSP-PET-11, INSP-PET-12, INSP-PET-13, INSP-PET-14, INSP-PET-15, INSP-PET-16]
+depends_on: [inspectoria-production-panel]
+branch: feature/inspectoria-pet-enforcement
+base_branch: feature/inspectoria-production-panel
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  specs: specs/

@@ -5,6 +5,7 @@ import {
   findAreaCitizen,
   findAreaLineId,
   listAreaCitizens,
+  listAreaMapPoints,
   listAreaRegistrations,
   REGISTRATION_PAGE_SIZE,
 } from './registrations';
@@ -14,7 +15,8 @@ const AREA_ID = '0b9f6c2e-3d4a-4e5f-8a9b-1c2d3e4f5a6b';
 const ANIMAL_ID = '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d';
 const CITIZEN_ID = '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b';
 const OTHER_CITIZEN = '6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c';
-const LIST_COLUMNS = 'id, municipal_id, name, species, created_at, citizen:citizens(full_name), animal_photos(count)';
+const LIST_COLUMNS =
+  'id, municipal_id, name, species, status, created_at, attention_call_count, infraction_count, last_rabies_on, citizen:citizens(full_name), animal_photos(count)';
 
 const listRow = {
   id: ANIMAL_ID,
@@ -22,6 +24,10 @@ const listRow = {
   name: 'Firulais',
   species: 'dog',
   created_at: '2026-10-13T15:00:00Z',
+  status: 'active',
+  attention_call_count: 2,
+  infraction_count: 1,
+  last_rabies_on: '2026-03-01',
   citizen: { full_name: 'Ana Pérez' },
   animal_photos: [{ count: 2 }],
 };
@@ -43,6 +49,10 @@ describe('listAreaRegistrations', () => {
           ownerName: 'Ana Pérez',
           createdAt: '2026-10-13T15:00:00Z',
           photoCount: 2,
+          attentionCallCount: 2,
+          infractionCount: 1,
+          lastRabiesOn: '2026-03-01',
+          status: 'active',
         },
       ],
     });
@@ -147,6 +157,10 @@ describe('findAreaAnimal', () => {
     latitude: null,
     longitude: null,
     created_at: '2026-10-13T15:00:00Z',
+    attention_call_count: 0,
+    infraction_count: 0,
+    last_rabies_on: null,
+    deceased_on: null,
     citizen: {
       id: CITIZEN_ID,
       full_name: 'Ana Pérez',
@@ -188,6 +202,10 @@ describe('findAreaAnimal', () => {
       latitude: null,
       longitude: null,
       createdAt: '2026-10-13T15:00:00Z',
+      attentionCallCount: 0,
+      infractionCount: 0,
+      lastRabiesOn: null,
+      deceasedOn: null,
       owner: {
         id: CITIZEN_ID,
         fullName: 'Ana Pérez',
@@ -324,5 +342,86 @@ describe('listAreaCitizens', () => {
     await expect(listAreaCitizens(mock.client, { areaId: AREA_ID, page: 1 })).resolves.toEqual({ rows: [], hasNextPage: false });
     expect(mock.callsFor('animals')).toEqual([]);
     expect(mock.callsFor('messages')).toEqual([]);
+  });
+});
+
+const MAP_COLUMNS = 'id, municipal_id, name, status, latitude, longitude, citizen:citizens(latitude, longitude)';
+
+describe('listAreaMapPoints', () => {
+  it('uses animal coordinates and counts animals without a point', async () => {
+    const mock = createSupabaseMock();
+    mock.queue('animals', {
+      data: [
+        {
+          id: ANIMAL_ID,
+          municipal_id: 'EPU-2026-00001',
+          name: 'Firulais',
+          status: 'active',
+          latitude: -42.22,
+          longitude: -71.43,
+          citizen: { latitude: -42.1, longitude: -71.1 },
+        },
+        {
+          id: OTHER_CITIZEN,
+          municipal_id: 'EPU-2026-00002',
+          name: 'Michi',
+          status: 'deceased',
+          latitude: null,
+          longitude: null,
+          citizen: { latitude: null, longitude: null },
+        },
+      ],
+      error: null,
+    });
+
+    await expect(listAreaMapPoints(mock.client, AREA_ID)).resolves.toEqual({
+      withoutLocation: 1,
+      points: [
+        {
+          id: ANIMAL_ID,
+          municipalId: 'EPU-2026-00001',
+          name: 'Firulais',
+          status: 'active',
+          latitude: -42.22,
+          longitude: -71.43,
+        },
+      ],
+    });
+    expect(mock.callsFor('animals')).toEqual([
+      { method: 'select', args: [MAP_COLUMNS] },
+      { method: 'eq', args: ['area_id', AREA_ID] },
+    ]);
+  });
+
+  it('falls back to the owner coordinates', async () => {
+    const mock = createSupabaseMock();
+    mock.queue('animals', {
+      data: [
+        {
+          id: ANIMAL_ID,
+          municipal_id: 'EPU-2026-00001',
+          name: 'Firulais',
+          status: 'active',
+          latitude: null,
+          longitude: null,
+          citizen: { latitude: -42.1, longitude: -71.1 },
+        },
+      ],
+      error: null,
+    });
+
+    await expect(listAreaMapPoints(mock.client, AREA_ID)).resolves.toEqual({
+      withoutLocation: 0,
+      points: [
+        {
+          id: ANIMAL_ID,
+          municipalId: 'EPU-2026-00001',
+          name: 'Firulais',
+          status: 'active',
+          latitude: -42.1,
+          longitude: -71.1,
+        },
+      ],
+    });
   });
 });

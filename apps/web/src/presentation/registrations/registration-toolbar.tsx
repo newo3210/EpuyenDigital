@@ -6,15 +6,16 @@ const copy = esAR.registrations;
 // Toolbar props - area base path, active tab and current query.
 type RegistrationToolbarProps = {
   basePath: string;
-  tab: 'animals' | 'citizens';
+  tab: 'animals' | 'citizens' | 'map';
   q: string;
 };
 
-// Registrations toolbar - Animales / Vecinos tabs and a GET search form (works without JavaScript).
+// Registrations toolbar - Animales / Vecinos / Mapa tabs and a GET search form (works without JavaScript).
 export function RegistrationToolbar({ basePath, tab, q }: RegistrationToolbarProps) {
   const tabs = [
     { key: 'animals', href: basePath, label: copy.tabs.animals },
     { key: 'citizens', href: `${basePath}?tab=citizens`, label: copy.tabs.citizens },
+    { key: 'map', href: `${basePath}?tab=map`, label: copy.tabs.map },
   ] as const;
 
   return (

@@ -51,3 +51,27 @@ export function formatRegistrationDate(iso: string): string {
   const parts = Object.fromEntries(DATE_FORMAT.formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
   return `${parts.day}/${parts.month}/${parts.year}`;
 }
+
+// formatCalendarDate - YYYY-MM-DD from Postgres date, no timezone shift.
+export function formatCalendarDate(isoDate: string | null): string {
+  if (!isoDate) return copy.noRabiesCard;
+  const [year, month, day] = isoDate.split('-');
+  if (!year || !month || !day) return copy.notProvided;
+  return `${day}/${month}/${year}`;
+}
+
+// resolvedPoint - animal coordinates, otherwise the owner's; null when both are missing.
+export function resolvedPoint(
+  animal: { latitude: number | null; longitude: number | null },
+  owner: { latitude: number | null; longitude: number | null } | null,
+): { latitude: number; longitude: number } | null {
+  const latitude = animal.latitude ?? owner?.latitude ?? null;
+  const longitude = animal.longitude ?? owner?.longitude ?? null;
+  if (latitude == null || longitude == null) return null;
+  return { latitude, longitude };
+}
+
+// mapCaption - N on the map and M without location (es-AR copy with placeholders).
+export function mapCaption(onMap: number, without: number): string {
+  return copy.map.caption.replace('{onMap}', String(onMap)).replace('{without}', String(without));
+}

@@ -4,8 +4,8 @@
 > **Ubicación:** raíz del repo `STUDENT_DECISION_LOG.md`.
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
-**Última actualización:** 2026-10-05
-**Change relacionado:** `openspec/changes/archive/2026-10-05-foundation-workspace-auth/` (Fase 1, cambio 1 de 2)
+**Última actualización:** 2026-10-22
+**Change relacionado:** `openspec/changes/inspectoria-pet-enforcement/` (actuaciones sobre el animal; el cimiento de 2026-10-05 sigue abajo)
 
 ---
 
@@ -68,6 +68,23 @@ Vecino (WhatsApp)
           → Worker: servicio del bot (aplicación) → LLM + búsqueda en documentos oficiales
             → Respuesta al vecino  o  derivación a la cola de operadores
 ```
+
+### 2.4 Actuaciones de Inspectoría (2026-10-22)
+
+```text
+Operador en el detalle del animal
+  → panel Actuaciones (presentación): confirma llamada, adjunta acta o ficha, fecha de vacuna o de fallecimiento
+  → server action (HTTP delgado): Zod + getCurrentOperator
+    → caso de uso (aplicación): sniff de magic bytes, arma la ruta, sube, llama al puerto record()
+      → repositorio RPC (infraestructura) → función SQL security definer
+        FOR UPDATE del animal + fila de evento + contador en la misma transacción
+      si el RPC falla después del upload → se borra el objeto (compensación)
+```
+
+- **Por qué los contadores están en `animals`:** la lista de Registros no puede contar eventos en cada fila (N+1). La fuente de verdad sigue siendo la tabla de eventos; el entero se actualiza en la misma transacción para que lista y detalle coincidan.
+- **Por qué fallecido congela actas/llamadas/fichas:** un animal muerto no genera nuevas actuaciones. SQL rechaza con `ANIMAL_DECEASED` aunque la UI deshabilite los botones.
+- **Archivo de infracción y ficha antirrábica:** mismo bucket `inspectoria-files`, distinta carpeta (`infraction/` vs `rabies/`). JPEG/PNG/WebP/PDF, ≤ 10 MB, sniffed. URLs firmadas 300 s.
+- **Mapa:** Leaflet + teselas OSM, sin geocodificar. Punto del animal o, si falta, el del dueño.
 
 - **Webhook → servicio**: viaja el JSON de Evolution. Lo valida un schema Zod y el secreto de la línea; si no coincide, se rechaza.
 - **Servicio → repositorio**: viajan objetos del dominio (poblador, conversación, mensaje). El servicio decide; el repositorio solo guarda.
@@ -146,6 +163,10 @@ Vecino (WhatsApp)
 | Modelo de amenaza | Preguntarse quién puede ver o tocar un dato y qué daño haría, antes de decidir cuánta protección necesita | Decisión D14 en `openspec/changes/archive/2026-10-05-foundation-workspace-auth/design.md` |
 | GRANT / mínimo privilegio | Permisos por operación (leer, actualizar, borrar) que se suman a RLS | `supabase/migrations/20261005000100_foundation_hardening.sql` |
 | Revisión adversarial | Un revisor independiente (otra sesión) intenta romper el cambio antes de cerrarlo | `openspec/changes/archive/2026-10-05-foundation-workspace-auth/reports/2026-10-05-adversarial-review.md` |
+| Llamada a atención | Evento de contacto inspector–dueño (no es un acta) | `animal_attention_calls`, RPC `record_animal_attention_call` |
+| Infracción / acta | Archivo ligado al animal y al dueño al momento de cargar | `animal_infractions`, bucket `inspectoria-files` |
+| Ficha antirrábica | Archivo + fecha de vacunación; se muestra la última | `animal_rabies_records`, `animals.last_rabies_on` |
+| Fallecido | Estado irreversible en este change; congela llamadas, actas y fichas | `animals.status = deceased` |
 
 ## 7. Qué aprendí / qué defendería en una oral
 
@@ -166,3 +187,4 @@ Vecino (WhatsApp)
 | 2026-10-01 | `foundation-workspace-auth` | Flujo real de login y errores, RLS con funciones auxiliares, triggers de guardia, redacción y lección del digest, decisión Podman, glosario ampliado |
 | 2026-10-05 | `foundation-workspace-auth` (cierre) | Lecciones D13–D17 (contrato de redacción, modelo de amenaza, corpus con salida real de librerías); matriz de aceptación 65/65; cambio archivado y specs integrados a `openspec/specs/` |
 | 2026-10-05 | `foundation-workspace-auth` (endurecimiento) | Lecciones de la revisión adversarial: redacción lineal con formatos argentinos, endpoint de reportes barato → caro, login por POST, permisos mínimos, alta pública cerrada y la trampa de `auth.email.enable_signup` |
+| 2026-10-22 | `inspectoria-pet-enforcement` | Flujo de actuaciones (llamada, acta, ficha antirrábica, fallecido), contadores persistidos, mapa Leaflet, glosario Inspectoría |

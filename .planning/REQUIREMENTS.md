@@ -120,6 +120,17 @@ Referencias: modelo de datos en `docs/data-model.md`, flujos en `docs/flows.md`,
 - [x] **INSP-PET-07**: El worker descarga fotos a storage privado y extrae rasgos distintivos con visión (Zod); si falla, el animal queda activo con `traits_status = pending_manual`
 - [x] **INSP-PET-08**: Todo envío del bot respeta el modo `dry_run` / `allowlist` / `production`
 
+### Inspectoría — enforcement y mapa (INSP-PET) — Phase 2.2 INSERTED
+
+- [ ] **INSP-PET-09**: Operador del área registra llamadas a atención sobre el animal (contador persistido; solo admin anula)
+- [ ] **INSP-PET-10**: Operador carga una infracción (imagen o PDF) ligada al dueño y al animal; el contador se persiste
+- [ ] **INSP-PET-11**: Operador registra fallecimiento (fecha + confirmación); el estado `deceased` es irreversible en este change y congela nuevas llamadas, actas y fichas antirrábicas
+- [ ] **INSP-PET-12**: El detalle muestra Transferir deshabilitado (Próximamente)
+- [ ] **INSP-PET-13**: Miniaturas de infracciones del animal + control “ver relacionadas con el dueño” (Próximamente)
+- [ ] **INSP-PET-14**: Mapa embebido en el detalle del animal con el punto cargado
+- [ ] **INSP-PET-15**: Pestaña Mapa en Registros con todos los puntos GPS del área
+- [ ] **INSP-PET-16**: Operador carga ficha antirrábica (archivo + fecha); se muestra la última vacunación en el detalle y en la lista
+
 ## v2 Requirements
 
 Diferidos. Se trackean pero no entran al roadmap actual.
@@ -162,6 +173,7 @@ Diferidos. Se trackean pero no entran al roadmap actual.
 | FND-02..05 | Phase 1 (`areas-operators-admin`) | Pending |
 | WA-01..12 | Phase 2 | Pending |
 | INSP-PET-01..08 | Phase 2.1 (INSERTED) | Archived `2026-10-12-inspectoria-pet-registry-bot` (standalone MVP); production integration in progress: `inspectoria-production-panel` |
+| INSP-PET-09..16 | Phase 2.2 (INSERTED) | In progress: `inspectoria-pet-enforcement` |
 | INB-01..15 | Phase 3 | Pending |
 | POB-01..09 | Phase 4 | Pending |
 | TSK-01..12 | Phase 5 | Pending |
@@ -170,10 +182,10 @@ Diferidos. Se trackean pero no entran al roadmap actual.
 | OPS-01..05 | Phase 7 | Pending |
 
 **Coverage:**
-- v1 requirements: 86 total (78 + 8 INSP-PET)
-- Mapped to phases: 86
+- v1 requirements: 94 total (78 + 8 INSP-PET + 8 INSP-PET enforcement)
+- Mapped to phases: 94
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-30*
-*Last updated: 2026-10-13 — merged INSP-PET rows (Phase 2.1) into the foundation branch*
+*Last updated: 2026-10-22 — Phase 2.2 INSP-PET-09..16 (`inspectoria-pet-enforcement`)*

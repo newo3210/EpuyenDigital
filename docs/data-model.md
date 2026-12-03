@@ -91,6 +91,18 @@ Responsables que reciben tareas por WhatsApp sin usar el panel.
 ### `citizen_phones`
 `citizen_id`, `phone_normalized`, `is_primary`, `source`. **Único `(org_id, phone_normalized)`** → un teléfono pertenece a un solo poblador. Permite varios números por vecino (unificación de duplicados).
 
+### `animals` (Inspectoría — enforcement 2026-10-22)
+
+`status` `active | inactive | deceased`. `deceased_on date` (obligatorio iff fallecido), `deceased_recorded_at`, `deceased_recorded_by`. Contadores denormalizados `attention_call_count`, `infraction_count` (≥ 0) y `last_rabies_on date` actualizados solo por RPCs en la misma transacción que el evento.
+
+### `animal_attention_calls`
+
+Evento append-only: `animal_id`, `citizen_id` (dueño al insertar), `recorded_by`, `created_at`, void opcional (`voided_at`, `voided_by`, `void_reason` 2–200). Lectura por área; escritura solo vía `record_animal_attention_call` / `void_animal_attention_call` (admin).
+
+### `animal_infractions` / `animal_rabies_records`
+
+Acta o ficha: `storage_path`, `mime_type` (jpeg/png/webp/pdf), `original_filename` ≤ 80, `recorded_by`. Rabies agrega `vaccinated_on`. Insert vía RPC; clientes no actualizan ni borran. Bucket privado `inspectoria-files` (10 MB), ruta `{org}/{area}/{animal}/{infraction|rabies}/`.
+
 ## 5. Conversaciones y mensajes
 
 ### `conversations`
@@ -246,4 +258,5 @@ Todas `security invoker` (salvo sellado), filtran por `current_org_id()`, toman 
 - Conversaciones: `claim_conversation`, `delegate_conversation(target_user | target_area, note)`, `accept_conversation_delegation`, `reject_conversation_delegation(note)`, `ensure_owner_for_reply`, `move_conversation(column)`, `resolve_conversation`, `reopen_conversation` (usada por el webhook), `set_conversation_area`.
 - Tareas: `create_task`, `claim_task`, `delegate_task`, `accept_task`, `reject_task`, `start_task`, `complete_task(outcome)`, `cancel_task(reason, text)`, `reopen_task`, `abandon_stale_tasks()` (pg_cron).
 - Pobladores: `register_citizen`, `merge_citizens(keep, drop)`, `upsert_citizen_field(field, value, source)` (respeta `manual`).
+- Inspectoría (enforcement): `record_animal_attention_call`, `void_animal_attention_call` (admin), `record_animal_infraction`, `record_animal_rabies`, `mark_animal_deceased`. Todas `security definer`; `lock_area_animal` no se otorga a clientes. Códigos P0001: `FORBIDDEN`, `ANIMAL_NOT_FOUND`, `ANIMAL_DECEASED`, `CALL_NOT_FOUND`, `ALREADY_VOIDED`, `INVALID_REASON`, `INVALID_FILE`, `INVALID_DATE`, `ALREADY_DECEASED`, `NOT_ACTIVE`, `STALE_STATUS`.
 - Auditoría: `seal_audit_note(correlation_id, ...)` (security definer, solo service role).

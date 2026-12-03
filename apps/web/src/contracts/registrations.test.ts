@@ -37,4 +37,8 @@ describe('registrationSearchSchema', () => {
   it('takes the first value of repeated params', () => {
     expect(registrationSearchSchema.parse({ q: ['Firulais', 'Otro'] }).q).toBe('Firulais');
   });
+
+  it('parses the map tab', () => {
+    expect(registrationSearchSchema.parse({ tab: 'map' }).tab).toBe('map');
+  });
 });

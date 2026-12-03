@@ -4,8 +4,8 @@
 > **Location:** repository root `ARCHITECTURE_SDD.md`.
 > Updated on every OpenSpec change that alters flow, schemas, routes, or models.
 
-**Last updated:** 2026-10-05
-**Related OpenSpec change:** `openspec/changes/archive/2026-10-05-foundation-workspace-auth/` (Phase 1, change 1 of 2; archived 2026-10-05, specs merged into `openspec/specs/`)
+**Last updated:** 2026-10-22
+**Related OpenSpec change:** `openspec/changes/inspectoria-pet-enforcement/` (stacked on `inspectoria-production-panel`; foundation snapshot below remains valid)
 
 ---
 
@@ -15,6 +15,8 @@
 
 **Implemented (foundation-workspace-auth):** npm-workspaces monorepo, local Supabase on Podman, organization-level multi-tenancy enforced by RLS, operator login/session/logout with route and role guards, inactive/orphan account lockout, own-profile editing (name, avatar), redacted error tracking with trace ids and a support screen, and the panel shell (sidebar, top bar, empty Inbox/Citizens/Tasks pages).
 
+**Implemented (inspectoria-pet-enforcement):** on the Inspectoría animal detail, area members record attention calls, file-backed infractions and rabies cards, and irreversible death. Event tables are append-only; counters and `last_rabies_on` persist on `animals` in the same SQL transaction. Deceased animals reject further attention/infraction/rabies (`ANIMAL_DECEASED`). Registrations list shows those counters; tab `map` plots every resolvable GPS point (animal coords else owner).
+
 **Planned:** areas and operator administration (next Phase 1 change `areas-operators-admin`), WhatsApp ingestion and worker (Phase 2), queue/tasks/notes (Phases 3–5), bot/RAG (Phase 6), hardening and deploy (Phase 7). Product design: `docs/architecture.md`, `docs/data-model.md`, `docs/flows.md` (Spanish). Roadmap: `.planning/ROADMAP.md`.
 
 ## 2. Layer mapping (this project)
@@ -22,9 +24,9 @@
 | Conceptual layer | Paths in this repo | Notes |
 |---|---|---|
 | Presentation / HTTP thin | `apps/web/src/app/**` (pages, layouts, error boundaries, route handlers), `apps/web/src/presentation/**` (components), `apps/web/src/middleware.ts` | Parse input (Zod), call a feature, render. Server actions in `features/*/actions.ts` are thin adapters too. |
-| Application / services | `apps/web/src/features/{auth,profile,errors}/**`, `packages/shared/src/{redact,trace,initials}.ts` | Use cases with injected ports (functions), so they are unit-tested without Next or Supabase. `features/*/server.ts` and `actions.ts` wire real adapters. |
+| Application / services | `apps/web/src/features/{auth,profile,errors,enforcement,registrations}/**`, `packages/shared/src/{redact,trace,initials,media}.ts` | Use cases with injected ports (functions), so they are unit-tested without Next or Supabase. `features/*/server.ts` and `actions.ts` wire real adapters. |
 | Infrastructure / repositories | `apps/web/src/infrastructure/{supabase,repositories,storage,auth,http}/**`, `apps/web/src/infrastructure/env.ts`, `supabase/migrations/**`, `supabase/seed/seed.ts` | Only layer that touches Supabase clients, Storage, `fetch`. Repositories throw `RepositoryError(code)`. |
-| Contracts / schemas | `apps/web/src/contracts/{auth,profile,errors}.ts`, `packages/shared/src/contracts/{roles,profile,error-log,database.types}.ts` | Zod at every boundary (forms, route handler body, query string, DB row mapping). |
+| Contracts / schemas | `apps/web/src/contracts/{auth,profile,errors,enforcement,registrations}.ts`, `packages/shared/src/contracts/{roles,profile,error-log,database.types}.ts` | Zod at every boundary (forms, route handler body, query string, DB row mapping). |
 
 Deliberate deviations:
 - Authorization invariants live in Postgres (RLS helpers + guard triggers); the app checks roles for UX/403 but the database is the final authority.
@@ -107,6 +109,28 @@ Retention: purge_error_logs() deletes rows older than 30 days; pg_cron daily 06:
 
 Redaction (`packages/shared/src/redact.ts`, design D11): input capped at 16 384 chars (`[truncated]`) and every regex quantifier bounded, so worst-case time is linear (200 KB adversarial input < 200 ms). Order: secrets first (JWT, `sb_secret_…`, bearer (value stops at quotes, D17), JSON pairs and escaped JSON, single-quoted keys, then authorization/cookie lines, `key=value` / `key: value` including single- or double-quoted values with escapes, for keys that contain a key word or end in `key`, see below), then email, CUIT, DNI (2-3-3 grouping with one consistent separator or none, with digit-only boundaries: also masked when glued to letters, `_`, `.` or digit-dot sequences; dotted IPs and decimals that contain a DNI-shaped run are partially masked by design, D13), AR phones (structured match: optional `+54`/`9`, area code with optional parentheses or leading `0`, optional `15`, last group 3–4 digits, masked when ≥ 10 digits; a manual `exec` loop resumes one character after a short candidate, so the listed "number before a phone" contexts are covered, D14). A blank-separated DNI-shaped run followed by a 4-digit group after `-`/`.` (or as the last group after a blank) is left to the phone pass, so 3-digit-area phones such as `+54 9 294 445-1234` are masked whole (D15); the same holds for `9`/`54` runs joined by `-` or `.` (`+54-9-294-445-7788`), and the 4-digit group must end like a phone, otherwise the run stays a DNI (`30 123 456 1830hs`, D16). A string key is secret when it **contains** `token`, `secret`, `passw`, `authorization`, `cookie`, `session` or `credential`, or **ends in** `key` (D16; `password_confirmation`, `passwordHash`, `x-api-key`), optionally with a cookie chunk suffix `.0`–`.99` (`sb-<ref>-auth-token.0`, D17); object keys in `redactDetails` use the substring test `SENSITIVE_KEY_RE`. Authorization/cookie lines accept `:` or `=` and are masked to the end of the line (also in query strings); single-quoted keys printed by `util.inspect` (including Map `=>` entries) are masked; JSON and single-quoted keys also mask an array value up to its first `]`, also across newlines (D17); a bare secret value runs to the next blank or `&,;` (quotes included); up to 4 chained links after the separator are masked with the value: a secret key with blanks around its separator (`missing key: service_key: …` → `missing key=[redacted]`) or any word glued to its separator and the next character (`password: Turkey=2024!`), so `token:\nphone: 2945 451234` still masks the phone (D17). Secrets and emails run on the whole text; CUIT, DNI and phone run only between canonical UUID tokens (`8-4-4-4-12` hex anchored by its hyphens, so UUIDs glued to `_`, letters or digits stay intact). **Redaction contract (D14, user decision Option A):** the spec lists formats and contexts; the executable contract is the corpus test `redactText - redaction contract corpus` (personal-data and secret tokens × separated contexts, numeric neighbours and token pairs; DNIs also × glued contexts), which asserts every token is masked. It is a contract, not a proof over all inputs. Out-of-contract cases named in the spec: R-3 (secret tails over 4 096 chars, `password=""x`), N-5 (a value split by the input cut), N-7 (very long or deep emails), more than 10 blanks around a secret separator, key prefixes over 40 chars, malformed JWTs outside Authorization/Bearer lines, numbers glued by `-` to other digits or ids (including a hyphen- or dot-joined phone after a 1–2 digit number other than `9`/`54`), secret values cut at `&,;` or an unbalanced quote, array elements containing `]`, unquoted values containing blanks (plain PEM bodies, passphrases), cookie objects `{ name, value }` and header-entry arrays, more than 4 chained key links, values starting with a literal `[redacted]`, a spaced DNI before a lone 4-digit number (`30 [phone]`), a blanks-only 3-digit-area phone followed by blanks or a newline and another number. Accepted over-masking: `sessionId=…`, `tokens_used=…`, lost chained key names. Rationale: `error_logs` is internal (`admin`/`support`, 30 days), so secrets are strict and personal data covers the common formats. `logError` slices the raw message to 2× the stored limit before redacting. `redactDetails` walks objects (max depth 5, sensitive keys replaced, circular refs marked) and truncates beyond 8 KB serialized. Next digests are numeric, so they are stored as `digestRef` (letters-only SHA-256 prefix) to survive redaction and still correlate the client report with the server row.
 
+### 3.5 Inspectoría enforcement (animal detail)
+
+```text
+Area member on /areas/{slug}/registrations/{animalId}
+  → EnforcementPanel (client) → features/enforcement/actions.ts
+     Zod (attention / void / infraction / rabies / deceased)
+     → use case (injected ports; no Supabase)
+        attention / death / void → repository RPC
+        infraction / rabies → sniffDocumentMime (JPEG/PNG/WebP/%PDF, ≤ 10 MB)
+           → upload inspectoria-files/{org}/{area}/{animal}/{infraction|rabies}/{uuid}.{ext}
+           → RPC; on RPC failure remove the object
+  → SQL security definer: lock_area_animal (FOR UPDATE + is_area_member)
+     deceased → ANIMAL_DECEASED (attention, infraction, rabies)
+     event row + animals.attention_call_count / infraction_count / last_rabies_on in one transaction
+  → revalidatePath animal detail and registrations list/map
+
+Death: mark_animal_deceased (active only, deceased_on ≤ org today, not > 40 years past). Irreversible here.
+
+Maps: Leaflet + OSM, no geocoding. Detail uses animal lat/lng else owner; none → no map.
+Census tab ?tab=map: listAreaMapPoints, caption N on map / M without location; deceased marker labelled.
+```
+
 ## 4. Routes
 
 ### 4.1 Pages
@@ -117,6 +141,8 @@ Redaction (`packages/shared/src/redact.ts`, design D11): input capped at 16 384 
 | `/inbox`, `/citizens`, `/tasks` | active operator | Empty states (filled in Phases 2–5) |
 | `/settings/profile` | active operator | Name and avatar |
 | `/support/errors` | `admin`, `support` | Filters + detail panel (`?id=`); others get 403 |
+| `/areas/[areaSlug]/registrations` | area member | Animals list (counters + last rabies), citizens, `?tab=map` census |
+| `/areas/[areaSlug]/registrations/[animalId]` | area member | Fields, enforcement panel, infraction/rabies grids, map preview, owner card |
 
 ### 4.2 Route handlers
 
@@ -133,6 +159,11 @@ Redaction (`packages/shared/src/redact.ts`, design D11): input capped at 16 384 
 | `updateNameAction` | `features/profile/actions.ts` | `profileNameSchema` | `{status, message, fieldErrors}` |
 | `uploadAvatarAction` | `features/profile/actions.ts` | `FormData.avatar` (≤ 2 MB, magic bytes) | `{status, message}` |
 | `changeErrorStatusAction` | `features/errors/actions.ts` | `errorStatusChangeSchema` | `{status, message}`; role guard `admin|support` |
+| `recordAttentionCallAction` | `features/enforcement/actions.ts` | `attentionCallInputSchema` | `{status, message}`; SQL `ANIMAL_DECEASED` |
+| `voidAttentionCallAction` | `features/enforcement/actions.ts` | `voidAttentionCallInputSchema` | admin-only in SQL |
+| `recordInfractionAction` | `features/enforcement/actions.ts` | file + `infractionUploadMetaSchema` | sniff + storage + RPC; compensate object |
+| `recordRabiesAction` | `features/enforcement/actions.ts` | file + `rabiesUploadMetaSchema` | sets `last_rabies_on` / `rabies_status` |
+| `markDeceasedAction` | `features/enforcement/actions.ts` | `markDeceasedInputSchema` | irreversible `deceased` |
 
 ## 5. Data schemas & models
 
@@ -148,6 +179,8 @@ Redaction (`packages/shared/src/redact.ts`, design D11): input capped at 16 384 
 | `errorFiltersSchema` | `apps/web/src/contracts/errors.ts` | `status?`, `source?`, `level?`, `from?`/`to?` (`YYYY-MM-DD`, must be a real calendar date in years 2000–2100), `id?` (uuid); invalid values become `undefined` |
 | `roleSchema`, `profileSchema`, `errorLogSchema` | `packages/shared/src/contracts/*` | Domain entities used to validate repository rows; `profileSchema.fullName` only requires non-empty so a name the database accepted never fails on read (D14) |
 | `Database` types | `packages/shared/src/contracts/database.types.ts` | Generated by `npm run db:types` |
+| `attentionCallInputSchema`, `voidAttentionCallInputSchema`, `infractionUploadMetaSchema`, `rabiesUploadMetaSchema`, `markDeceasedInputSchema` | `apps/web/src/contracts/enforcement.ts` | UUID animal/call, area slug, void reason 2–200, `YYYY-MM-DD` dates, `expectedStatus: 'active'` |
+| `registrationSearchSchema.tab` | `apps/web/src/contracts/registrations.ts` | `animals` \| `citizens` \| `map` |
 
 ### 5.2 Persistence (migrations `20260930000100_foundation.sql`, `20261005000100_foundation_hardening.sql`, `20261005000200_report_rate_limit.sql`, `20261005000300_maintain_and_blank_names.sql`, `20261005000400_visible_profile_names.sql`, `20261005000500_report_function_arguments.sql`, `20261005000600_complete_invisible_name_set.sql`)
 
@@ -157,6 +190,10 @@ Redaction (`packages/shared/src/redact.ts`, design D11): input capped at 16 384 
 | `profiles` | `id = auth.users.id`, `org_id`, `full_name (2–80)`, `avatar_path`, `role user_role`, `is_active`, `created_at`, `updated_at` | Index `org_id`; `updated_at` trigger; checks `profiles_full_name_trimmed_length` (2–80 after trimming invisible characters: whitespace, NBSP, zero-width and bidi marks, soft hyphen, Hangul fillers, braille blank, variation selectors and their supplement, Mongolian free variation selectors, Khmer inherent vowels, U+FFF0–U+FFF8, shorthand and musical format controls, tag characters; plus at least one ICU `[[:alnum:]]` character (letter or decimal digit) once those are removed; lengths in code points; mirrored by `fullNameSchema` / `profileNameSchema` with `[\p{L}\p{Nd}]` and the ICU-only blanks U+001C–U+001F, U+0085) and `profiles_avatar_path_own_folder` (`{org_id}/{id}/…`, no `..`) |
 | `error_logs` | `org_id?`, `source (web|api|worker|db)`, `level error_level`, `origin (server|client) default 'server'`, `message`, `details jsonb`, `trace_id`, `user_id?`, `status error_status`, `resolved_by?`, `resolved_at?` | Indexes `(org_id, status, created_at desc)`, `trace_id`, partial `error_logs_client_reports_idx (user_id, created_at desc) where origin = 'client'` (report rate limit) |
 | `storage.buckets.avatars` | public, 2 MB, JPEG/PNG/WebP | Objects `{org_id}/{user_id}/{uuid}.{ext}` |
+| `animals` (enforcement columns) | `status` `active\|inactive\|deceased`, `attention_call_count`, `infraction_count`, `last_rabies_on`, `deceased_on` | Counters updated only inside RPCs; `status = deceased` iff `deceased_on` is set |
+| `animal_attention_calls` | event + optional void columns | Append-only; admin void via `void_animal_attention_call` |
+| `animal_infractions` / `animal_rabies_records` | `storage_path`, `mime_type`, `vaccinated_on` (rabies) | Insert via RPC only; citizen_id is the owner at insert |
+| `storage.buckets.inspectoria-files` | private, 10 MB, JPEG/PNG/WebP/PDF | `{org}/{area}/{animal}/{infraction\|rabies}/…`; select+insert for area members; no client update/delete |
 
 RLS helpers (`security definer`, `stable`, `search_path = ''`, return null without an **active** profile, so every policy matches nothing for inactive/orphan users): `current_org_id()`, `current_user_role()`.
 
@@ -194,7 +231,7 @@ None in this change. Planned (Phase 6): provider behind `contracts/llm.ts` (`cha
 - Supabase CLI on **Podman** (Windows, WSL2 machine); `scripts/supabase.mjs` sets `DOCKER_HOST=npipe:////./pipe/podman-machine-default`. Spike evidence: `openspec/changes/archive/2026-10-05-foundation-workspace-auth/reports/2026-09-30-spike-supabase-podman.md`.
 - Fallback: dedicated Supabase cloud project for development (`npm run db:push`).
 - Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, optional `SUPABASE_PROJECT_REF`, `SUPABASE_CLOUD_*`.
-- Next config: `experimental.authInterrupts` (for `forbidden()`), `experimental.serverActions.bodySizeLimit = '3mb'`.
+- Next config: `experimental.authInterrupts` (for `forbidden()`), `experimental.serverActions.bodySizeLimit = '11mb'` (10 MB inspectoria documents plus multipart overhead; avatars remain sniffed at 2 MB).
 
 ## 9. Non-goals / out of scope
 
@@ -213,3 +250,4 @@ This snapshot: areas, area membership and area-level RLS, operator CRUD/role edi
 | 2026-10-05 | Fourth re-review fixes (D15): 3-digit-area and 4-3-3 phones masked whole, serialized authorization/cookie/session headers and `util.inspect` single-quoted keys masked, secret values kept whole (`password=monkey:Zx91`), UUIDs glued to hex letters or digits intact, raw code-point name length in forms | `foundation-workspace-auth` |
 | 2026-10-05 | Fifth re-review fixes (D16): secret keys that contain a key word (`password_confirmation`, `passwordHash`), chained key links masked with the value (`missing key: service_key: …`), array values and Map entries under secret keys, hyphen/dot-joined `+54-9-…` phones, spaced DNIs before glued numbers | `foundation-workspace-auth` |
 | 2026-10-05 | Sixth (targeted) re-review fixes (D17): Bearer values stop at quotes so serialized header objects keep the next pair, multi-line `set-cookie` arrays masked, chunked `sb-<ref>-auth-token.N` cookies masked, chained links no longer hide a following phone or DNI | `foundation-workspace-auth` |
+| 2026-10-22 | Inspectoría animal enforcement: attention/infraction/rabies/death RPCs, persisted counters, freeze after death, `inspectoria-files` bucket, Leaflet maps, registrations `?tab=map` | `inspectoria-pet-enforcement` |

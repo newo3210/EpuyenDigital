@@ -19,3 +19,4 @@ export * from './i18n/es-AR/privacy-notice';
 
 // Media - image sniffing and storage limits for inbound photos.
 export * from './media/sniff-image';
+export * from './media/sniff-document';

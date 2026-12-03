@@ -34,7 +34,7 @@ const sanitizeQuery = (value: unknown) =>
 export const registrationSearchSchema = z.object({
   q: z.preprocess((value) => sanitizeQuery(firstValue(value)), z.string()),
   page: z.preprocess(firstValue, pageSchema),
-  tab: z.preprocess(firstValue, z.enum(['animals', 'citizens']).catch('animals')),
+  tab: z.preprocess(firstValue, z.enum(['animals', 'citizens', 'map']).catch('animals')),
   citizen: z.preprocess(firstValue, z.string().uuid().optional().catch(undefined)),
 });
 

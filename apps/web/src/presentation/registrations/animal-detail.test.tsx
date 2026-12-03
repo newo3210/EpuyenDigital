@@ -21,6 +21,10 @@ const animal = {
   latitude: -42.2213,
   longitude: -71.4302,
   createdAt: '2026-10-13T15:00:00Z',
+  attentionCallCount: 0,
+  infractionCount: 0,
+  lastRabiesOn: null,
+  deceasedOn: null,
 };
 
 const gallery = {

@@ -15,6 +15,10 @@ export type RegistrationRow = {
   ownerName: string | null;
   createdAt: string;
   photoCount: number;
+  attentionCallCount: number;
+  infractionCount: number;
+  lastRabiesOn: string | null;
+  status: string;
 };
 
 export type OwnerCardData = {
@@ -45,8 +49,21 @@ export type AnimalDetail = {
   latitude: number | null;
   longitude: number | null;
   createdAt: string;
+  attentionCallCount: number;
+  infractionCount: number;
+  lastRabiesOn: string | null;
+  deceasedOn: string | null;
   owner: OwnerCardData | null;
   photos: StoredAnimalPhoto[];
+};
+
+export type RegistrationMapPoint = {
+  id: string;
+  municipalId: string;
+  name: string;
+  status: string;
+  latitude: number;
+  longitude: number;
 };
 
 export type CitizenRow = {
@@ -59,11 +76,12 @@ export type CitizenRow = {
 };
 
 // Column lists - explicit, never `*`; full literals so supabase-js infers the row types.
-const LIST_COLUMNS = 'id, municipal_id, name, species, created_at, citizen:citizens(full_name), animal_photos(count)';
+const LIST_COLUMNS =
+  'id, municipal_id, name, species, status, created_at, attention_call_count, infraction_count, last_rabies_on, citizen:citizens(full_name), animal_photos(count)';
 const OWNER_IN_AREA_COLUMNS =
   'id, full_name, document_id, address_line, latitude, longitude, citizen_phones(phone_normalized), citizen_areas!inner(area_id)';
 export const ANIMAL_DETAIL_COLUMNS =
-  'id, municipal_id, name, species, sex, breed_color, size, age_stage, sterilized, rabies_status, microchip, status, latitude, longitude, created_at, citizen:citizens(id, full_name, document_id, address_line, latitude, longitude, citizen_phones(phone_normalized)), animal_photos(id, kind, storage_path, created_at)';
+  'id, municipal_id, name, species, sex, breed_color, size, age_stage, sterilized, rabies_status, microchip, status, latitude, longitude, created_at, attention_call_count, infraction_count, last_rabies_on, deceased_on, citizen:citizens(id, full_name, document_id, address_line, latitude, longitude, citizen_phones(phone_normalized)), animal_photos(id, kind, storage_path, created_at)';
 
 // Row helpers - page range (+1 row to detect a next page) and owner mapping.
 const pageRange = (page: number): [number, number] => {
@@ -134,6 +152,10 @@ export async function listAreaRegistrations(
       ownerName: row.citizen?.full_name ?? null,
       createdAt: row.created_at,
       photoCount: row.animal_photos?.[0]?.count ?? 0,
+      attentionCallCount: row.attention_call_count,
+      infractionCount: row.infraction_count,
+      lastRabiesOn: row.last_rabies_on,
+      status: row.status,
     })),
   };
 }
@@ -168,6 +190,10 @@ export async function findAreaAnimal(
     latitude: data.latitude,
     longitude: data.longitude,
     createdAt: data.created_at,
+    attentionCallCount: data.attention_call_count,
+    infractionCount: data.infraction_count,
+    lastRabiesOn: data.last_rabies_on,
+    deceasedOn: data.deceased_on,
     owner: data.citizen ? toOwner(data.citizen) : null,
     photos: (data.animal_photos ?? []).map((photo) => ({
       id: photo.id,
@@ -272,4 +298,35 @@ export async function listAreaCitizens(
       };
     }),
   };
+}
+
+const MAP_COLUMNS = 'id, municipal_id, name, status, latitude, longitude, citizen:citizens(latitude, longitude)';
+
+// listAreaMapPoints - animals of the area with a resolvable GPS point (animal coords, else owner).
+export async function listAreaMapPoints(client: DbClient, areaId: string): Promise<{
+  points: RegistrationMapPoint[];
+  withoutLocation: number;
+}> {
+  const { data, error } = await client.from('animals').select(MAP_COLUMNS).eq('area_id', areaId);
+  if (error) throw new RepositoryError('registrations.read_failed', error.message);
+
+  const points: RegistrationMapPoint[] = [];
+  let withoutLocation = 0;
+  for (const row of data ?? []) {
+    const latitude = row.latitude ?? row.citizen?.latitude ?? null;
+    const longitude = row.longitude ?? row.citizen?.longitude ?? null;
+    if (latitude == null || longitude == null) {
+      withoutLocation += 1;
+      continue;
+    }
+    points.push({
+      id: row.id,
+      municipalId: row.municipal_id,
+      name: row.name,
+      status: row.status,
+      latitude: Number(latitude),
+      longitude: Number(longitude),
+    });
+  }
+  return { points, withoutLocation };
 }

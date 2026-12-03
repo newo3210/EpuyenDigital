@@ -23,7 +23,56 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "animal_id_counters": {
+            "animal_attention_calls": {
+                  Row: {
+                    "animal_id": string,"area_id": string,"citizen_id": string,"created_at": string,"id": string,"org_id": string,"recorded_by": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  Insert: {
+                    "animal_id": string,"area_id": string,"citizen_id": string,"created_at"?: string,"id"?: string,"org_id": string,"recorded_by": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "animal_id"?: string,"area_id"?: string,"citizen_id"?: string,"created_at"?: string,"id"?: string,"org_id"?: string,"recorded_by"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "animal_attention_calls_animal_id_fkey"
+      columns: ["animal_id"]
+isOneToOne: false
+      referencedRelation: "animals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_attention_calls_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_attention_calls_citizen_id_fkey"
+      columns: ["citizen_id"]
+isOneToOne: false
+      referencedRelation: "citizens"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_attention_calls_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_attention_calls_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_attention_calls_voided_by_fkey"
+      columns: ["voided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"animal_id_counters": {
                   Row: {
                     "last_seq": number,"org_id": string,"year": number
                   }
@@ -39,6 +88,49 @@ export type Database = {
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"animal_infractions": {
+                  Row: {
+                    "animal_id": string,"area_id": string,"citizen_id": string,"created_at": string,"id": string,"mime_type": string,"org_id": string,"original_filename": string,"recorded_by": string,"storage_path": string
+                  }
+                  Insert: {
+                    "animal_id": string,"area_id": string,"citizen_id": string,"created_at"?: string,"id"?: string,"mime_type": string,"org_id": string,"original_filename": string,"recorded_by": string,"storage_path": string
+                  }
+                  Update: {
+                    "animal_id"?: string,"area_id"?: string,"citizen_id"?: string,"created_at"?: string,"id"?: string,"mime_type"?: string,"org_id"?: string,"original_filename"?: string,"recorded_by"?: string,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "animal_infractions_animal_id_fkey"
+      columns: ["animal_id"]
+isOneToOne: false
+      referencedRelation: "animals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_infractions_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_infractions_citizen_id_fkey"
+      columns: ["citizen_id"]
+isOneToOne: false
+      referencedRelation: "citizens"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_infractions_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_infractions_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -73,15 +165,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"animals": {
+                },"animal_rabies_records": {
                   Row: {
-                    "age_stage": string,"area_id": string,"breed_color": string,"citizen_id": string,"created_at": string,"id": string,"latitude": number | null,"longitude": number | null,"microchip": string | null,"municipal_id": string,"name": string,"org_id": string,"rabies_status": string,"sex": string,"size": string,"species": string,"status": string,"sterilized": string,"updated_at": string
+                    "animal_id": string,"area_id": string,"citizen_id": string,"created_at": string,"id": string,"mime_type": string,"org_id": string,"original_filename": string,"recorded_by": string,"storage_path": string,"vaccinated_on": string
                   }
                   Insert: {
-                    "age_stage": string,"area_id": string,"breed_color": string,"citizen_id": string,"created_at"?: string,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"microchip"?: string | null,"municipal_id": string,"name": string,"org_id": string,"rabies_status": string,"sex": string,"size": string,"species": string,"status"?: string,"sterilized": string,"updated_at"?: string
+                    "animal_id": string,"area_id": string,"citizen_id": string,"created_at"?: string,"id"?: string,"mime_type": string,"org_id": string,"original_filename": string,"recorded_by": string,"storage_path": string,"vaccinated_on": string
                   }
                   Update: {
-                    "age_stage"?: string,"area_id"?: string,"breed_color"?: string,"citizen_id"?: string,"created_at"?: string,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"microchip"?: string | null,"municipal_id"?: string,"name"?: string,"org_id"?: string,"rabies_status"?: string,"sex"?: string,"size"?: string,"species"?: string,"status"?: string,"sterilized"?: string,"updated_at"?: string
+                    "animal_id"?: string,"area_id"?: string,"citizen_id"?: string,"created_at"?: string,"id"?: string,"mime_type"?: string,"org_id"?: string,"original_filename"?: string,"recorded_by"?: string,"storage_path"?: string,"vaccinated_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "animal_rabies_records_animal_id_fkey"
+      columns: ["animal_id"]
+isOneToOne: false
+      referencedRelation: "animals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_rabies_records_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_rabies_records_citizen_id_fkey"
+      columns: ["citizen_id"]
+isOneToOne: false
+      referencedRelation: "citizens"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_rabies_records_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animal_rabies_records_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"animals": {
+                  Row: {
+                    "age_stage": string,"area_id": string,"attention_call_count": number,"breed_color": string,"citizen_id": string,"created_at": string,"deceased_on": string | null,"deceased_recorded_at": string | null,"deceased_recorded_by": string | null,"id": string,"infraction_count": number,"last_rabies_on": string | null,"latitude": number | null,"longitude": number | null,"microchip": string | null,"municipal_id": string,"name": string,"org_id": string,"rabies_status": string,"sex": string,"size": string,"species": string,"status": string,"sterilized": string,"updated_at": string
+                  }
+                  Insert: {
+                    "age_stage": string,"area_id": string,"attention_call_count"?: number,"breed_color": string,"citizen_id": string,"created_at"?: string,"deceased_on"?: string | null,"deceased_recorded_at"?: string | null,"deceased_recorded_by"?: string | null,"id"?: string,"infraction_count"?: number,"last_rabies_on"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"microchip"?: string | null,"municipal_id": string,"name": string,"org_id": string,"rabies_status": string,"sex": string,"size": string,"species": string,"status"?: string,"sterilized": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "age_stage"?: string,"area_id"?: string,"attention_call_count"?: number,"breed_color"?: string,"citizen_id"?: string,"created_at"?: string,"deceased_on"?: string | null,"deceased_recorded_at"?: string | null,"deceased_recorded_by"?: string | null,"id"?: string,"infraction_count"?: number,"last_rabies_on"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"microchip"?: string | null,"municipal_id"?: string,"name"?: string,"org_id"?: string,"rabies_status"?: string,"sex"?: string,"size"?: string,"species"?: string,"status"?: string,"sterilized"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -95,6 +230,12 @@ isOneToOne: false
       columns: ["citizen_id"]
 isOneToOne: false
       referencedRelation: "citizens"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "animals_deceased_recorded_by_fkey"
+      columns: ["deceased_recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "animals_org_id_fkey"
@@ -580,6 +721,40 @@ isOneToOne: false
               "citizen_name": string,"last_delivery_status": string,"last_message_at": string,"last_message_body": string,"last_message_direction": string,"last_message_kind": string,"last_message_origin": string,"line_id": string,"open_step": string,"phone_normalized": string,"push_name": string
             }[]
                            },
+"lock_area_animal":
+{ Args: { "p_animal_id": string }; Returns: {
+              "age_stage": string,
+"area_id": string,
+"attention_call_count": number,
+"breed_color": string,
+"citizen_id": string,
+"created_at": string,
+"deceased_on": string | null,
+"deceased_recorded_at": string | null,
+"deceased_recorded_by": string | null,
+"id": string,
+"infraction_count": number,
+"last_rabies_on": string | null,
+"latitude": number | null,
+"longitude": number | null,
+"microchip": string | null,
+"municipal_id": string,
+"name": string,
+"org_id": string,
+"rabies_status": string,
+"sex": string,
+"size": string,
+"species": string,
+"status": string,
+"sterilized": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "animals"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "lock_registration_session":
 { Args: { "p_line_id": string,"p_phone": string }; Returns: {
               "area_id": string,
@@ -602,13 +777,28 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"mark_animal_deceased":
+{ Args: { "p_animal_id": string,"p_deceased_on": string,"p_expected_status": string }; Returns: undefined
+                           },
 "mark_session_completion":
 { Args: { "p_animal_id": string,"p_municipal_id": string,"p_payload"?: Json,"p_session_id": string }; Returns: {
               "already_done": boolean,"animal_id": string,"municipal_id": string
             }[]
                            },
+"org_today":
+{ Args: { "p_org_id": string }; Returns: string
+                           },
 "purge_error_logs":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"record_animal_attention_call":
+{ Args: { "p_animal_id": string }; Returns: string
+                           },
+"record_animal_infraction":
+{ Args: { "p_animal_id": string,"p_mime_type": string,"p_original_filename": string,"p_storage_path": string }; Returns: string
+                           },
+"record_animal_rabies":
+{ Args: { "p_animal_id": string,"p_mime_type": string,"p_original_filename": string,"p_storage_path": string,"p_vaccinated_on": string }; Returns: string
                            },
 "record_line_connection_state":
 { Args: { "p_line_id": string,"p_state": string }; Returns: undefined
@@ -655,7 +845,10 @@ isOneToOne: false
         to: "registration_sessions"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"void_animal_attention_call":
+{ Args: { "p_call_id": string,"p_reason": string }; Returns: undefined
+                           }
           }
           Enums: {
             "error_level": "error"|"warn"|"info","error_status": "open"|"acknowledged"|"resolved","user_role": "admin"|"area_lead"|"operator"|"support"

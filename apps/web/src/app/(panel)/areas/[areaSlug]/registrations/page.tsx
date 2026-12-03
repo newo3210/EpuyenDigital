@@ -7,9 +7,11 @@ import {
   findAreaCitizen,
   findAreaLineId,
   listAreaCitizens,
+  listAreaMapPoints,
   listAreaRegistrations,
 } from '@/infrastructure/repositories/registrations';
 import { createServerSupabase } from '@/infrastructure/supabase/server';
+import { CensusMap } from '@/presentation/registrations/census-map';
 import { CitizenTable } from '@/presentation/registrations/citizen-table';
 import { OwnerCard } from '@/presentation/registrations/owner-card';
 import { RegistrationTable } from '@/presentation/registrations/registration-table';
@@ -42,7 +44,13 @@ export default async function RegistrationsPage({ params, searchParams }: Regist
         <p className="text-sm text-muted">{copy.subtitle}</p>
       </header>
       <RegistrationToolbar basePath={tab.basePath} tab={search.tab} q={search.q} />
-      {search.tab === 'animals' ? <AnimalsTab {...tab} q={search.q} /> : <CitizensTab {...tab} citizenId={search.citizen} />}
+      {search.tab === 'map' ? (
+        <MapTab supabase={tab.supabase} areaId={tab.areaId} areaSlug={tab.areaSlug} />
+      ) : search.tab === 'animals' ? (
+        <AnimalsTab {...tab} q={search.q} />
+      ) : (
+        <CitizensTab {...tab} citizenId={search.citizen} />
+      )}
     </div>
   );
 }
@@ -87,4 +95,18 @@ async function CitizensTab({ supabase, areaId, areaSlug, basePath, page, citizen
       {owner && <OwnerCard owner={owner} areaSlug={areaSlug} lineId={lineId} />}
     </div>
   );
+}
+
+// Map tab - every area animal with a resolvable GPS point.
+async function MapTab({
+  supabase,
+  areaId,
+  areaSlug,
+}: {
+  supabase: ServerSupabase;
+  areaId: string;
+  areaSlug: string;
+}) {
+  const { points, withoutLocation } = await listAreaMapPoints(supabase, areaId);
+  return <CensusMap areaSlug={areaSlug} points={points} withoutLocation={withoutLocation} />;
 }

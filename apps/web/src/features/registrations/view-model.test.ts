@@ -1,5 +1,5 @@
 import { esAR } from '@/i18n/es-AR';
-import { buildGallery, formatRegistrationDate, ownerLocation, valueLabel } from './view-model';
+import { buildGallery, formatCalendarDate, formatRegistrationDate, mapCaption, ownerLocation, resolvedPoint, valueLabel } from './view-model';
 
 const copy = esAR.registrations;
 
@@ -13,6 +13,7 @@ describe('valueLabel', () => {
     ['rabies', 'unknown', 'No sabe'],
     ['rabies', 'up_to_date', 'Al día'],
     ['status', 'active', 'Activo'],
+    ['status', 'deceased', 'Fallecido'],
   ] as const)('%s %s → %s', (field, value, label) => {
     expect(valueLabel(field, value)).toBe(label);
   });
@@ -63,5 +64,37 @@ describe('ownerLocation', () => {
 describe('formatRegistrationDate', () => {
   it('uses the Buenos Aires date even after UTC midnight', () => {
     expect(formatRegistrationDate('2026-10-14T02:30:00Z')).toBe('13/10/2026');
+  });
+});
+
+describe('formatCalendarDate', () => {
+  it('formats a Postgres date without shifting the day', () => {
+    expect(formatCalendarDate('2026-03-01')).toBe('01/03/2026');
+  });
+
+  it('shows sin ficha when empty', () => {
+    expect(formatCalendarDate(null)).toBe(copy.noRabiesCard);
+  });
+});
+
+describe('resolvedPoint', () => {
+  it('prefers animal coordinates over the owner', () => {
+    expect(resolvedPoint({ latitude: -42.1, longitude: -71.1 }, { latitude: -42.2, longitude: -71.2 })).toEqual({
+      latitude: -42.1,
+      longitude: -71.1,
+    });
+  });
+
+  it('falls back to the owner when the animal has no point', () => {
+    expect(resolvedPoint({ latitude: null, longitude: null }, { latitude: -42.2, longitude: -71.2 })).toEqual({
+      latitude: -42.2,
+      longitude: -71.2,
+    });
+  });
+});
+
+describe('mapCaption', () => {
+  it('fills on-map and without-location counts', () => {
+    expect(mapCaption(12, 3)).toBe('12 animales en el mapa · 3 sin ubicación');
   });
 });
