@@ -4,10 +4,11 @@
 > **Kind:** standalone design input, written in OpenSpec proposal shape.  
 > **Not an active change:** this file does **not** live under `openspec/changes/` and MUST NOT be applied, verified, or archived.  
 > **Merge target:** a future OpenSpec change that extends the archived `chatbot-llm` and `audience-aware-knowledge-policy` baselines, after human OK.  
+> **Program frame:** [municipal-information-vision.md](municipal-information-vision.md)  
 > **Date:** 2026-12-22  
 > **Roadmap (if approved):** Phase 6 residuals · BOT-01, BOT-02, BOT-03, BOT-06, BOT-13
 
-This document records the equilibrium reached after a board-level conversation about “institutional AI” and a technical reading of the current Mesa de Entrada Digital repository. It is open to change. Nothing here overrides main specs until a human approves a real OpenSpec change and that change is applied.
+This document records the equilibrium reached after a board-level conversation about “institutional AI” and a technical reading of the current Mesa de Entrada Digital repository. It is the **technical draft for the first evolution**. The wider institutional frame lives in the companion vision note. It is open to change. Nothing here overrides main specs until a human approves a real OpenSpec change and that change is applied.
 
 ---
 
@@ -25,7 +26,9 @@ Three gaps make the next deepening necessary:
 2. Chunking keeps paragraphs when they fit in ~800 characters, then slices longer paragraphs. It does not preserve articles, clauses, annexes, or cross-references.
 3. There is no card, review, or publication step between “indexed” and “the citizen bot may use this.”
 
-The board conversation converged on a smaller first evolution: keep the current stack, replace the extractor, add validatable knowledge cards, and retrieve by depth. This draft captures that equilibrium so it can later be merged into an OpenSpec proposal.
+The board conversation converged on a smaller first evolution: keep the current stack, replace the extractor, make the catalog consultable by staff, add validatable knowledge cards, and retrieve by depth. This draft captures that technical equilibrium so it can later be merged into an OpenSpec proposal.
+
+The catalog is not only a RAG staging area. Staff MUST be able to add, classify, find, and read a digitized document even when no card is published and no conversation starts. Cards remain the AI-ready layer on top of that archive. See [municipal-information-vision.md](municipal-information-vision.md).
 
 ---
 
@@ -37,6 +40,8 @@ If this draft is later approved and merged into an OpenSpec change, the intended
 - Replace the PDF stub with a real extractor, chosen by a benchmark on Epuyén documents.
 - Keep the original file, extracted text, and any manually pasted text as distinct sources. Pasted text MUST NOT silently replace the original.
 - Preserve pages, articles, and sections when the extractor can provide them.
+- Let authorized staff find and consult a catalogued document and its extracted text without creating a knowledge card.
+- Keep the document archive cycle independent from the card publication cycle.
 - Add one knowledge-card entity with structured fields, audience, sources, validation, and validity.
 - Let the area write a card from scratch, correct an AI draft, or review a thematic card proposed from one or more documents.
 - Publish only after human validation. Draft, in-review, observed, expired, or archived cards MUST NOT enter citizen retrieval.
@@ -59,10 +64,12 @@ These names are provisional. A later OpenSpec change MAY rename them or fold the
 - `knowledge-cards`: structured institutional cards with audience, sources, validation, validity, and publication.
 - `knowledge-retrieval-depth`: intent-dependent retrieval over directory, cards, chunks, and original documents.
 
+Staff consultation of the archive MAY land as a modification of `knowledge-catalog` rather than a fourth new capability.
+
 ### Modified Capabilities
 
 - `knowledge-base`: ingest keeps original, extracted, and manual sources; indexing no longer treats pasted text as a silent override.
-- `knowledge-catalog`: catalog lifecycle gains review/publication states distinct from `index_status`.
+- `knowledge-catalog`: catalog lifecycle stays independent of card publication; staff can consult extracted documents; review/publication states stay distinct from `index_status`.
 - `audience-knowledge-policy`: citizen and operator retrieval MUST apply the same SQL-before-LLM rule to cards.
 - `bot-decision`: citizen answers MAY use published citizen cards; missing or unpublished knowledge still clarifies or hands off.
 - `internal-bot-assistant`: operator drafts MAY use operational cards and deeper fragments the actor is allowed to see.
@@ -75,7 +82,7 @@ If approved later, the likely impact is:
 
 - **DB:** extend `knowledge_documents`; add a minimal card store; keep `knowledge_chunks`; keep `vector(1536)` unless an embedding migration is explicitly designed.
 - **Worker:** replace `extractKnowledgeBody` PDF handling; keep `index_document`; add card indexing only after publication rules exist.
-- **Web:** extend `/settings/knowledge` so an area can review extracted text beside the original page, write or correct cards, and publish.
+- **Web:** extend `/settings/knowledge` so an area can review extracted text beside the original page, consult a catalogued document without a card, write or correct cards, and publish.
 - **Bot / assistant:** retrieval order changes; audience filters stay in SQL.
 - **Docs after apply:** `ARCHITECTURE_SDD.md`, `STUDENT_DECISION_LOG.md`, `docs/data-model.md`, `docs/flows.md`.
 - **Out of this draft’s first evolution:** fine-tuning, Qdrant, eight new tables, seven workers, appointment scheduling, GDE/expediente replacement, a citizen self-serve document library, and a separate WhatsApp bot per area.
@@ -88,7 +95,7 @@ The “original” here is the product already specified and partly built: archi
 
 | Topic | Original OpenSpec / current system | New inputs | Equilibrium in this draft |
 |---|---|---|---|
-| Product goal | WhatsApp Mesa de Entrada: official RAG, handoff, human queue | Institutional employee that orients, routes, and prepares human attention | Keep Mesa de Entrada Digital as the product. Knowledge exists to improve attention, not to become a document warehouse. |
+| Product goal | WhatsApp Mesa de Entrada: official RAG, handoff, human queue | Institutional employee that orients, routes, and prepares human attention | Keep Mesa de Entrada Digital as the delivery product. The archive has its own administrative value; cards and AI consume it. Do not build a full DMS in the first change. |
 | Knowledge model | Documents + chunks + audience flags | Cards / summaries as institutional knowledge; chunks as evidence | Cards and chunks coexist. A card is derived knowledge, never a substitute for the official source. |
 | Authorship | Admin or area lead uploads a document | Area owns knowledge; AI may draft | Area may write, correct, or accept a draft. The model is not the authority. |
 | Stack | Next.js, Node worker, Supabase, `pgvector`, OpenAI-compatible LLM | First: Python, FastAPI, Qdrant, Ollama, Docling. Later: keep current stack; consider Rust/`docling.rs` | Keep the current stack. Choose an extractor by benchmark. Language does not improve answer quality. |
@@ -96,7 +103,7 @@ The “original” here is the product already specified and partly built: archi
 | PDF ingest | Spec expects PDF index; code stub reads only `(...) Tj` | Docling / `docling.rs` / OCR; quality means preserved administrative meaning | Replace the stub first. Benchmark digital PDFs, scans, tables, long ordinances, and annexes. Review extracted text beside the original page. |
 | Chunking | Paragraph-aware split around 800 characters | Semantic/hierarchical chunks, parent-child retrieval | Keep chunks. Improve structure after extraction works. Do not replace chunks with summaries. |
 | Summaries | `citizen_use=summarize_only` is a use flag, not a stored card | Three or four knowledge levels; several cards per ordinance | One card entity first, with audience and structured fields. Multiple thematic cards per document are allowed. |
-| Publication | `is_active`, `index_status`, `valid_until` | Separate processed / classified / validated / published | Indexing success is not publication. Citizen retrieval sees only published, in-date, public cards and documents. |
+| Publication | `is_active`, `index_status`, `valid_until` | Separate processed / classified / validated / published | Indexing success is not publication. Document archive state and card publication state stay independent. Citizen retrieval sees only published, in-date, public cards and documents. Staff MAY consult a catalogued document that has no card. |
 | Audience | SQL filter before the model; citizen vs operator | Public vs internal vs sensitive; Mesa should not read every area corpus | Keep the existing audience policy and extend it to cards. Prompt instructions are not the ACL. |
 | Area model | One catalog, `area_id`, share lists | Separate repositories and virtual specialists per area | One corpus. Mesa uses the area directory and published citizen cards. Area depth stays behind audience and share rules. |
 | Conversation | `bot_reply`: answer, clarify once, handoff, silent when owned | Reception → area AI → resolution or appointment | First evolution keeps the current WhatsApp thread and human handoff. A citizen-facing area bot is a later product decision. |
@@ -127,6 +134,8 @@ These decisions stay in force and should be copied into any merged OpenSpec prop
 - Extractor quality defined as preserved legal/administrative meaning, not “text came out.”
 - Source separation: original PDF, extracted text, manual transcription.
 - Worker contention: queue priority does not interrupt a job already running.
+- The municipal archive is an institutional capability, not only a chatbot pipeline.
+- Two proofs: staff can consult a digitized document without a card; a published card can orient a citizen question.
 
 ### What the new inputs proposed and this draft does not take as first work
 
@@ -156,7 +165,8 @@ These are the working agreements. Each remains open until a human approves a mer
 7. **Chunks remain.** After extraction works, chunking SHOULD follow articles and sections. Parent-child retrieval MAY come after that.
 8. **Stack stays.** Next.js, Node, Supabase, `pgvector`, OpenAI-compatible models. Extractor choice is a benchmark, not a rewrite.
 9. **Worker isolation is conditional.** Measure real extraction time. If ingest can delay WhatsApp attention, isolate it. Do not assume FIFO priority is enough.
-10. **Next deliverable before code:** walk one real ordinance from upload to a citizen question, showing sources, permissions, validation, and retrieval. That walkthrough is the merge check for a future OpenSpec proposal.
+10. **Next deliverable before code:** two walkthroughs. First, staff add, classify, find, and read a digitized document without creating a card. Second, one real ordinance goes from upload to a citizen question, with sources, permissions, validation, and retrieval. Both are merge checks for a future OpenSpec proposal.
+11. **Archive is not subordinate to cards.** A document MAY be catalogued and consulted by authorized staff with no card. A card MAY cite several documents.
 
 ### Minimal card shape (illustrative, not a schema freeze)
 
@@ -194,6 +204,8 @@ A card MAY cite several documents. A document MAY feed several cards. That many-
 
 `index_status` (`pending` / `indexing` / `ready` / `failed`) remains the processing state of a document. It is not a publication state.
 
+Document archive states and card states are independent. Illustrative document cycle: received → digitized → extracted → classified → catalogued → archived. A catalogued document MAY have no card. Full inventory, duplicate detection, and conflict checks stay later archive work unless a human pulls them into the first change.
+
 ---
 
 ## Merge notes for a future OpenSpec proposal
@@ -210,17 +222,18 @@ When a human asks to open a real change, merge this draft as follows:
 2. Keep **What Changes** limited to the first evolution table in this draft. Move appointments, area citizen-bots, and normative graphs to Deferred.
 3. Write delta specs for the new and modified capabilities listed above. Do not edit main specs until archive.
 4. In `design.md`, map layers to existing paths: catalog UI, knowledge actions, worker `index_document` / `bot_reply` / `assistant_ask`, SQL search functions, `knowledge-docs` bucket.
-5. Put the extractor benchmark and the ordinance walkthrough in `tasks.md` before card generation tasks.
+5. Put the extractor benchmark, the staff archive walkthrough, and the ordinance walkthrough in `tasks.md` before card generation tasks.
 6. Do not treat this file as approval. Human OK is still required after `ff` and again before archive.
 
 ### Suggested first-evolution scope for that merge
 
 | Component | First implementation |
 |---|---|
-| Documents | Keep originals and current metadata |
+| Documents | Keep originals and current metadata; staff can consult a catalogued file without a card |
 | Extraction | Replace the PDF stub; benchmark on real files |
 | Sources | Separate PDF, extracted text, and manual text |
 | Structure | Keep pages, articles, and sections when available |
+| Archive cycle | Independent from card publication |
 | Cards | One knowledge entity with structured fields |
 | Validation | Human review, author, timestamp, status |
 | Audiences | Mandatory filters before the LLM |
@@ -239,9 +252,19 @@ When a human asks to open a real change, merge this draft as follows:
 
 ---
 
-## Document walkthrough required before implementation
+## Walkthroughs required before implementation
 
-The merged proposal SHOULD include this scenario as an acceptance narrative:
+The merged proposal SHOULD include both scenarios as acceptance narratives.
+
+### Staff archive walkthrough
+
+1. An authorized employee uploads a scanned or digital municipal document.
+2. The original is stored. Extraction produces reviewable text.
+3. The employee classifies the document by area and visibility.
+4. The employee finds it later in the catalog and reads the original plus extracted text.
+5. No knowledge card is created. No citizen conversation starts.
+
+### Ordinance-to-attention walkthrough
 
 1. An area lead uploads a real ordinance PDF. The original is stored in `knowledge-docs`.
 2. Extraction produces reviewable text and structure. The reviewer can compare it with the original page.
@@ -252,7 +275,7 @@ The merged proposal SHOULD include this scenario as an acceptance narrative:
 7. If the question needs a normative detail, retrieval goes to the article/chunk and can cite the source.
 8. The operator can see the card, sources, and publication state.
 
-If that walkthrough cannot be specified without inventing missing product decisions, those decisions stay open and the change stays unapproved.
+If either walkthrough cannot be specified without inventing missing product decisions, those decisions stay open and the change stays unapproved.
 
 ---
 
@@ -263,8 +286,9 @@ If that walkthrough cannot be specified without inventing missing product decisi
 - Fine-tuning or training a municipal model.
 - Replacing Evolution, the inbox, or the current audience policy.
 - Qdrant, LangChain, or a second application backend.
-- Full DMS mass import, appointments, and expediente/GDE.
+- Full DMS mass import, archive inventory, duplicate/conflict detection, appointments, and expediente/GDE.
 - Citizen self-serve access to the raw document library.
+- Treating this technical draft as the whole program vision; that frame is [municipal-information-vision.md](municipal-information-vision.md).
 
 ---
 
