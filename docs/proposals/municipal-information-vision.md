@@ -165,5 +165,7 @@ This vision does not authorize code, schema changes, or edits to main specs.
 | Board / product reading | Frame recorded, still editable |
 | D1–D4 signed in the decision acta | Signed |
 | Human OK to treat this as program scope | Signed: 2026-12-22, product owner |
-| Human OK to open an OpenSpec change | Pending |
-| Apply | Forbidden until those gates pass |
+| Human OK to open an OpenSpec change | Signed: 2026-12-22, product owner |
+| OpenSpec change | `openspec/changes/institutional-knowledge-cards/` |
+| Plan review after ff | Pending |
+| Apply | Forbidden until plan OK |

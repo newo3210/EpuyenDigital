@@ -1,12 +1,12 @@
 # DRAFT acta: minimum decisions before formal approval
 
-> **Status:** D1–D4 signed. Vision ceiling accepted. OpenSpec change still not opened.  
+> **Status:** D1–D4 signed. Vision ceiling accepted. OpenSpec change opened; plan review pending.  
 > **Kind:** product decision record. Not an OpenSpec change.  
-> **Does not authorize:** opening `openspec/changes/`, editing main specs, or writing application code.  
+> **Does not authorize:** editing main specs, applying the change, or writing application code.  
 > **Companions:** [municipal-information-vision.md](municipal-information-vision.md) · [institutional-knowledge-cards.md](institutional-knowledge-cards.md)  
 > **Date:** 2026-12-22
 
-This acta records the four product decisions and the vision-ceiling acceptance. It MUST NOT be implemented. Opening an OpenSpec change still needs a separate human OK.
+This acta records the four product decisions and the vision-ceiling acceptance. It MUST NOT be implemented. The scoped change lives at `openspec/changes/institutional-knowledge-cards/` and still needs human OK on the plan before apply.
 
 ---
 
@@ -119,12 +119,10 @@ These stay open and MUST NOT block D1–D4:
 Institutional formality and technical formality stay separate.
 
 1. **Ceiling approval.** Done on 2026-12-22: [municipal-information-vision.md](municipal-information-vision.md) is accepted as the program frame: archive + cards + attention. Main specs stay untouched.
-2. **Scoped proposal.** Only then open `openspec/changes/<name>/`. Copy the Why. Restrict What Changes to the first evolution that D1–D4 allow: extraction for internal consultation and cards, source separation, archive consultation without a card, cards with states and SQL ACL, citizen WhatsApp from published cards only. Leave out appointments, GDE/expedientes, area bots, mass scanning, archive OCR, and faithful-copy certification.
-3. **Delta specs and `design.md`.** Map to what already exists: `knowledge-docs`, worker `index_document` / `bot_reply` / `assistant_ask`, SQL search functions, `/settings/knowledge`. State explicitly that `index_status` is not a publication state.
-4. **Gate in `tasks.md`.** Put first the in-scope PDF benchmark and the two mandatory walkthroughs: staff archive without a card, and ordinance to WhatsApp with draft cards blocked. Mass card generation comes after those gates.
-5. **Double human OK.** Review after `ff` (proposal / specs / design / tasks). Second OK before apply / archive.
-
-Until a human OK to open an OpenSpec change, step 2 MUST NOT start.
+2. **Scoped proposal.** Done: `openspec/changes/institutional-knowledge-cards/`. Why copied. What Changes restricted to the first evolution that D1–D4 allow.
+3. **Delta specs and `design.md`.** Done in that change folder. Mapped to `knowledge-docs`, worker `index_document` / `bot_reply` / `assistant_ask`, SQL search functions, `/settings/knowledge`. `index_status` is not a publication state.
+4. **Gate in `tasks.md`.** Done: PDF benchmark and the two walkthroughs come before mass card generation.
+5. **Double human OK.** Review after `ff` (proposal / specs / design / tasks) is now pending. Second OK before apply / archive.
 
 ---
 
@@ -137,4 +135,6 @@ Until a human OK to open an OpenSpec change, step 2 MUST NOT start.
 | D3 scanning, OCR, faithful copy, worker isolation | Signed: mass scan / archive OCR / faithful copy out of this change; isolate ingest before scaling volume if attention latency suffers |
 | D4 extractor quality and extraction fallback | Signed: benchmark + separate manual text |
 | Vision ceiling accepted | Signed: 2026-12-22, product owner |
-| OpenSpec change opened | Forbidden until a human OK to open the change |
+| OpenSpec change opened | Opened: `openspec/changes/institutional-knowledge-cards/` |
+| Plan review after ff | Pending |
+| Apply | Forbidden until plan OK and a second OK before apply |
