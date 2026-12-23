@@ -1,6 +1,6 @@
-# DRAFT vision: municipal information and attention
+# Vision: municipal information and attention
 
-> **Status:** draft, not approved.  
+> **Status:** accepted as program ceiling. Not an OpenSpec change.  
 > **Kind:** strategic frame for the program.  
 > **Companion technical draft:** [institutional-knowledge-cards.md](institutional-knowledge-cards.md)  
 > **Decision acta:** [decision-acta-knowledge-v1.md](decision-acta-knowledge-v1.md)  
@@ -164,6 +164,6 @@ This vision does not authorize code, schema changes, or edits to main specs.
 |---|---|
 | Board / product reading | Frame recorded, still editable |
 | D1–D4 signed in the decision acta | Signed |
-| Human OK to treat this as program scope | Pending |
+| Human OK to treat this as program scope | Signed: 2026-12-22, product owner |
 | Human OK to open an OpenSpec change | Pending |
 | Apply | Forbidden until those gates pass |

@@ -307,7 +307,7 @@ If either walkthrough cannot be specified without inventing missing product deci
 |---|---|
 | Board / product reading | Equilibrium recorded, still editable |
 | D1–D4 signed in the decision acta | Signed |
-| Vision ceiling accepted | Pending |
+| Vision ceiling accepted | Signed |
 | Human OK to open an OpenSpec change | Pending |
 | Proposal / specs / design / tasks | Not started |
 | Apply | Forbidden until the previous gates pass |
