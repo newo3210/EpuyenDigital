@@ -3,6 +3,7 @@
 > **Status:** draft, not approved.  
 > **Kind:** strategic frame for the program.  
 > **Companion technical draft:** [institutional-knowledge-cards.md](institutional-knowledge-cards.md)  
+> **Decision acta:** [decision-acta-knowledge-v1.md](decision-acta-knowledge-v1.md)  
 > **Not an active change:** this file does **not** live under `openspec/changes/` and MUST NOT be applied, verified, or archived.  
 > **Date:** 2026-12-22
 
@@ -160,6 +161,7 @@ This vision does not authorize code, schema changes, or edits to main specs.
 | Gate | State |
 |---|---|
 | Board / product reading | Frame recorded, still editable |
+| D1–D4 signed in the decision acta | Pending |
 | Human OK to treat this as program scope | Pending |
 | Human OK to open an OpenSpec change | Pending |
 | Apply | Forbidden until those gates pass |

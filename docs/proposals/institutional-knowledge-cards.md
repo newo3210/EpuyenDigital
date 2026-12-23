@@ -5,6 +5,7 @@
 > **Not an active change:** this file does **not** live under `openspec/changes/` and MUST NOT be applied, verified, or archived.  
 > **Merge target:** a future OpenSpec change that extends the archived `chatbot-llm` and `audience-aware-knowledge-policy` baselines, after human OK.  
 > **Program frame:** [municipal-information-vision.md](municipal-information-vision.md)  
+> **Decision acta:** [decision-acta-knowledge-v1.md](decision-acta-knowledge-v1.md)  
 > **Date:** 2026-12-22  
 > **Roadmap (if approved):** Phase 6 residuals · BOT-01, BOT-02, BOT-03, BOT-06, BOT-13
 
@@ -241,14 +242,19 @@ When a human asks to open a real change, merge this draft as follows:
 | Retrieval | Cards first, fragments when needed |
 | Processing | Prevent heavy ingest from blocking attention |
 
-### Open questions that must be closed in the merged proposal
+### Decisions that must be signed before an OpenSpec change
 
-1. Which extractor wins the Epuyén benchmark, and what is the fallback when OCR fails?
-2. Does citizen WhatsApp answer from published citizen cards in v1, or only after a catalog of real cards exists?
-3. After classification, does the citizen stay with the current Mesa bot and human queue, or later continue with an area bot?
-4. Who may publish a card: owning area lead, admin, or both?
-5. Is “prepared handoff” only inbox context, or a later appointment module?
-6. Should ingest run in the current worker with a reserved citizen slot, or in a second process from the first real-extractor release?
+These four are recorded in [decision-acta-knowledge-v1.md](decision-acta-knowledge-v1.md). They stay pending until a human signs them:
+
+1. Who may publish a card.
+2. Whether WhatsApp v1 uses published cards only, or may fall back to current citizen chunk search.
+3. Day-1 worker isolation: reserved citizen slot, or a second process.
+4. Minimum extractor quality on real Epuyén PDFs, and the OCR fallback.
+
+### Questions deferred past the first change
+
+1. After classification, does the citizen later continue with an area bot?
+2. Is “prepared handoff” only inbox context, or a later appointment module?
 
 ---
 
@@ -297,6 +303,8 @@ If either walkthrough cannot be specified without inventing missing product deci
 | Gate | State |
 |---|---|
 | Board / product reading | Equilibrium recorded, still editable |
+| D1–D4 signed in the decision acta | Pending |
+| Vision ceiling accepted | Pending |
 | Human OK to open an OpenSpec change | Pending |
 | Proposal / specs / design / tasks | Not started |
 | Apply | Forbidden until the previous gates pass |
