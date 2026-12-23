@@ -10,7 +10,7 @@ Panel de mensajería WhatsApp (Evolution API) con chatbot LLM, cola de triage, b
 | [data-model.md](data-model.md) | Tablas, columnas clave, enums, reglas de acceso (RLS) y funciones SQL |
 | [flows.md](flows.md) | Mensaje entrante, decisión del bot, estados de conversación, delegación, tareas, contactos externos, registro progresivo |
 | [reuse-from-seguros.md](reuse-from-seguros.md) | Qué se porta del CRM de seguros, desde qué archivo, en qué fase y con qué corrección |
-| [proposals/decision-acta-knowledge-v1.md](proposals/decision-acta-knowledge-v1.md) | Borrador pendiente de firma: cuatro decisiones mínimas antes de aprobar la visión o abrir OpenSpec |
+| [proposals/decision-acta-knowledge-v1.md](proposals/decision-acta-knowledge-v1.md) | Acta parcial: D1, D2 y D4 firmadas; D3 (escaneo, OCR y copia fiel digital) sigue abierta |
 | [proposals/municipal-information-vision.md](proposals/municipal-information-vision.md) | Borrador no aprobado: marco institucional de archivo, conocimiento y atención. No es un change OpenSpec activo |
 | [proposals/institutional-knowledge-cards.md](proposals/institutional-knowledge-cards.md) | Borrador no aprobado: primera evolución técnica del catálogo y las fichas validables. No es un change OpenSpec activo |
 

@@ -127,7 +127,7 @@ The first technical draft stays scoped to the smallest evolution that can prove 
 
 ## Required proofs before a merged OpenSpec change
 
-1. **Staff archive walkthrough.** A municipal employee adds a scanned or digital document, classifies it, finds it, and reads the original plus extracted text. No knowledge card is required. No citizen conversation is required.
+1. **Staff archive walkthrough.** A municipal employee adds a municipal document, classifies it, finds it, and reads the original plus extracted text. No knowledge card is required. No citizen conversation is required. Scanned originals, OCR, and faithful digital-copy certification wait for D3 in the decision acta.
 2. **Ordinance-to-attention walkthrough.** An ordinance is uploaded, extracted, reviewed, turned into citizen and operational cards, published, and then used or cited when a neighbor asks on WhatsApp. Draft cards stay out of citizen retrieval. The operator can see sources and publication state.
 
 If either walkthrough cannot be specified without inventing a missing product decision, that decision stays open and the change stays unapproved.
@@ -161,7 +161,8 @@ This vision does not authorize code, schema changes, or edits to main specs.
 | Gate | State |
 |---|---|
 | Board / product reading | Frame recorded, still editable |
-| D1–D4 signed in the decision acta | Pending |
+| D1, D2, and D4 signed in the decision acta | Signed |
+| D3 scanning, OCR, and faithful digital copy | Pending |
 | Human OK to treat this as program scope | Pending |
 | Human OK to open an OpenSpec change | Pending |
 | Apply | Forbidden until those gates pass |

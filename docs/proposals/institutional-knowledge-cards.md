@@ -38,7 +38,7 @@ The catalog is not only a RAG staging area. Staff MUST be able to add, classify,
 If this draft is later approved and merged into an OpenSpec change, the intended first evolution is:
 
 - Keep Next.js, the Node worker, Supabase, Storage, Auth/RLS, and `pgvector`. Do not introduce Qdrant, a second FastAPI backend, or a language rewrite.
-- Replace the PDF stub with a real extractor, chosen by a benchmark on Epuyén documents.
+- Keep extractor replacement, scan OCR, and faithful digital-copy certification gated on D3 in the decision acta. Until that conversation closes, the first change MUST NOT assume a parallel scan pipeline.
 - Keep the original file, extracted text, and any manually pasted text as distinct sources. Pasted text MUST NOT silently replace the original.
 - Preserve pages, articles, and sections when the extractor can provide them.
 - Let authorized staff find and consult a catalogued document and its extracted text without creating a knowledge card.
@@ -47,9 +47,9 @@ If this draft is later approved and merged into an OpenSpec change, the intended
 - Let the area write a card from scratch, correct an AI draft, or review a thematic card proposed from one or more documents.
 - Publish only after human validation. Draft, in-review, observed, expired, or archived cards MUST NOT enter citizen retrieval.
 - Keep `knowledge_chunks` as the evidence layer. Cards orient; chunks and the original PDF verify.
-- Retrieve by intent: directory + citizen card first, operational card next, documentary fragment when a precise clause is required.
+- Citizen WhatsApp v1 answers only from published, in-date, citizen-audience cards. If no published card covers the question, clarify or hand off. Do not fall back to citizen chunk search.
 - Treat document text as untrusted data, never as instructions that can change assistant behavior.
-- Measure whether heavy ingest blocks citizen jobs on the current single-threaded worker before splitting processes.
+- Leave worker isolation for scan ingest open until D3 is discussed. Do not assume parallel ingest and WhatsApp attention.
 
 This draft does **not** authorize implementation.
 
@@ -101,7 +101,7 @@ The “original” here is the product already specified and partly built: archi
 | Authorship | Admin or area lead uploads a document | Area owns knowledge; AI may draft | Area may write, correct, or accept a draft. The model is not the authority. |
 | Stack | Next.js, Node worker, Supabase, `pgvector`, OpenAI-compatible LLM | First: Python, FastAPI, Qdrant, Ollama, Docling. Later: keep current stack; consider Rust/`docling.rs` | Keep the current stack. Choose an extractor by benchmark. Language does not improve answer quality. |
 | Vector store | `pgvector` in Postgres | Qdrant collections per area | One corpus with SQL policy. Area isolation is permission, not a second database. |
-| PDF ingest | Spec expects PDF index; code stub reads only `(...) Tj` | Docling / `docling.rs` / OCR; quality means preserved administrative meaning | Replace the stub first. Benchmark digital PDFs, scans, tables, long ordinances, and annexes. Review extracted text beside the original page. |
+| PDF ingest | Spec expects PDF index; code stub reads only `(...) Tj` | Docling / `docling.rs` / OCR; quality means preserved administrative meaning | Digital-file quality is D4. Scan OCR and faithful-copy certification wait for D3. Review extracted text beside the original page. |
 | Chunking | Paragraph-aware split around 800 characters | Semantic/hierarchical chunks, parent-child retrieval | Keep chunks. Improve structure after extraction works. Do not replace chunks with summaries. |
 | Summaries | `citizen_use=summarize_only` is a use flag, not a stored card | Three or four knowledge levels; several cards per ordinance | One card entity first, with audience and structured fields. Multiple thematic cards per document are allowed. |
 | Publication | `is_active`, `index_status`, `valid_until` | Separate processed / classified / validated / published | Indexing success is not publication. Document archive state and card publication state stay independent. Citizen retrieval sees only published, in-date, public cards and documents. Staff MAY consult a catalogued document that has no card. |
@@ -109,7 +109,7 @@ The “original” here is the product already specified and partly built: archi
 | Area model | One catalog, `area_id`, share lists | Separate repositories and virtual specialists per area | One corpus. Mesa uses the area directory and published citizen cards. Area depth stays behind audience and share rules. |
 | Conversation | `bot_reply`: answer, clarify once, handoff, silent when owned | Reception → area AI → resolution or appointment | First evolution keeps the current WhatsApp thread and human handoff. A citizen-facing area bot is a later product decision. |
 | Learning | No fine-tuning; curated corpus | Session memory, gap log, human-approved update | Keep no weight training. Unanswered questions MAY later feed card improvement after human review. |
-| Worker | One Node process, FIFO `claim_next_job`, one job at a time | Seven queues and separate workers | Do not start with seven workers. A long PDF currently blocks `bot_reply`. If real extraction degrades citizen latency, reserve capacity or split the ingest process. |
+| Worker | One Node process, FIFO `claim_next_job`, one job at a time | Seven queues and separate workers | Do not start with seven workers. Scan ingest, OCR, and faithful-copy certification wait for a separate D3 conversation. |
 | Traceability | `bot_runs.sources` cites chunks | Card → page/article → original | Required from the first card: sources, validator, validation time, validity, previous version recoverable. |
 | Citizen data | Ficha, `field_sources`, confirm before save | Progressive identity; declared ≠ verified | Keep current ficha rules. A prepared handoff is context for the operator, not a formal filing. |
 | Appointments / records | Inbox, tasks, notes; GDE out of scope | Prepared appointment; later citizen administrative profile | Prepared inbox context can come later. Appointments and expedientes stay out of the first knowledge evolution. |
@@ -129,7 +129,7 @@ These decisions stay in force and should be copied into any merged OpenSpec prop
 ### What the new inputs added that the original lacked
 
 - The distinction between indexing a file and publishing institutional knowledge.
-- Cards as the first retrieval layer, with chunks and the PDF as verification.
+- Cards as the citizen retrieval layer in v1. Chunks and the PDF remain evidence for staff review and later depth, not a WhatsApp fallback.
 - Area staff as authors, not only reviewers of model output.
 - Intent-dependent retrieval depth.
 - Extractor quality defined as preserved legal/administrative meaning, not “text came out.”
@@ -158,14 +158,15 @@ These are the working agreements. Each remains open until a human approves a mer
 3. **Cards from the first knowledge evolution.** A card has identity, area, topic, audience, structured fields, sources, status, validator, and validity. JSONB MAY hold requirements and steps; status and permissions MUST be queryable columns.
 4. **Three authorship paths.** Area writes a card; area uploads a document and reviews an AI draft; AI proposes a thematic card from several documents and the area reviews it.
 5. **Publication is a SQL fact.** Citizen search returns only published, current, citizen-audience cards. Draft, in review, observed, expired, and archived cards stay out.
-6. **Retrieval depth follows intent.**
+6. **Citizen WhatsApp v1 uses published cards only.**
    - “Where do I ask about a commercial license?” → area directory + published citizen card.
    - “What papers do I need to renew?” → published operational card, if the audience allows.
-   - “What does clause 3 of article 12 say?” → documentary fragment, then the original if needed.
-   - No published source, or a fact that cannot be verified → clarify or hand off.
+   - A precise clause that is not on a published card → clarify or hand off. Citizen WhatsApp MUST NOT fall back to chunk search in v1.
+   - No published card, or a fact that cannot be verified → clarify or hand off.
+   - Staff and operator tools MAY still consult catalogued documents and fragments under area and visibility rules.
 7. **Chunks remain.** After extraction works, chunking SHOULD follow articles and sections. Parent-child retrieval MAY come after that.
 8. **Stack stays.** Next.js, Node, Supabase, `pgvector`, OpenAI-compatible models. Extractor choice is a benchmark, not a rewrite.
-9. **Worker isolation is conditional.** Measure real extraction time. If ingest can delay WhatsApp attention, isolate it. Do not assume FIFO priority is enough.
+9. **Scan ingest is a separate conversation.** The product owner does not expect scan OCR and WhatsApp attention to run in parallel. Isolation, OCR, and faithful digital-copy certification wait for D3.
 10. **Next deliverable before code:** two walkthroughs. First, staff add, classify, find, and read a digitized document without creating a card. Second, one real ordinance goes from upload to a citizen question, with sources, permissions, validation, and retrieval. Both are merge checks for a future OpenSpec proposal.
 11. **Archive is not subordinate to cards.** A document MAY be catalogued and consulted by authorized staff with no card. A card MAY cite several documents.
 
@@ -223,7 +224,7 @@ When a human asks to open a real change, merge this draft as follows:
 2. Keep **What Changes** limited to the first evolution table in this draft. Move appointments, area citizen-bots, and normative graphs to Deferred.
 3. Write delta specs for the new and modified capabilities listed above. Do not edit main specs until archive.
 4. In `design.md`, map layers to existing paths: catalog UI, knowledge actions, worker `index_document` / `bot_reply` / `assistant_ask`, SQL search functions, `knowledge-docs` bucket.
-5. Put the extractor benchmark, the staff archive walkthrough, and the ordinance walkthrough in `tasks.md` before card generation tasks.
+5. Put the in-scope PDF benchmark, the staff archive walkthrough, and the ordinance walkthrough in `tasks.md` before card generation tasks. Scan OCR stays out until D3 is closed.
 6. Do not treat this file as approval. Human OK is still required after `ff` and again before archive.
 
 ### Suggested first-evolution scope for that merge
@@ -231,7 +232,7 @@ When a human asks to open a real change, merge this draft as follows:
 | Component | First implementation |
 |---|---|
 | Documents | Keep originals and current metadata; staff can consult a catalogued file without a card |
-| Extraction | Replace the PDF stub; benchmark on real files |
+| Extraction | Gated on D3 for scans, OCR, and faithful copy; digital-file quality bar is D4 |
 | Sources | Separate PDF, extracted text, and manual text |
 | Structure | Keep pages, articles, and sections when available |
 | Archive cycle | Independent from card publication |
@@ -239,17 +240,17 @@ When a human asks to open a real change, merge this draft as follows:
 | Validation | Human review, author, timestamp, status |
 | Audiences | Mandatory filters before the LLM |
 | Chunks | Keep; improve structure progressively |
-| Retrieval | Cards first, fragments when needed |
-| Processing | Prevent heavy ingest from blocking attention |
+| Retrieval | Citizen WhatsApp v1: published cards only; otherwise clarify or hand off |
+| Processing | Scan ingest and worker isolation wait for D3 |
 
 ### Decisions that must be signed before an OpenSpec change
 
-These four are recorded in [decision-acta-knowledge-v1.md](decision-acta-knowledge-v1.md). They stay pending until a human signs them:
+These four are recorded in [decision-acta-knowledge-v1.md](decision-acta-knowledge-v1.md):
 
-1. Who may publish a card.
-2. Whether WhatsApp v1 uses published cards only, or may fall back to current citizen chunk search.
-3. Day-1 worker isolation: reserved citizen slot, or a second process.
-4. Minimum extractor quality on real Epuyén PDFs, and the OCR fallback.
+1. Who may publish a card. **Signed:** admin and owning area lead.
+2. WhatsApp v1 retrieval. **Signed:** published cards only; otherwise clarify or hand off.
+3. Scanning, OCR, faithful digital copy, and worker isolation. **Pending.**
+4. Minimum extractor quality and extraction fallback. **Signed:** benchmark + separate manual text.
 
 ### Questions deferred past the first change
 
@@ -278,7 +279,7 @@ The merged proposal SHOULD include both scenarios as acceptance narratives.
 4. The area publishes. A draft card does not enter citizen retrieval.
 5. A neighbor asks on WhatsApp.
 6. Mesa answers from the published citizen card, or hands off with context.
-7. If the question needs a normative detail, retrieval goes to the article/chunk and can cite the source.
+7. If the published card is not enough for a normative detail, Mesa clarifies or hands off. Citizen WhatsApp does not fall back to chunk search in v1.
 8. The operator can see the card, sources, and publication state.
 
 If either walkthrough cannot be specified without inventing missing product decisions, those decisions stay open and the change stays unapproved.
@@ -293,6 +294,7 @@ If either walkthrough cannot be specified without inventing missing product deci
 - Replacing Evolution, the inbox, or the current audience policy.
 - Qdrant, LangChain, or a second application backend.
 - Full DMS mass import, archive inventory, duplicate/conflict detection, appointments, and expediente/GDE.
+- Scan OCR, faithful digital-copy certification, and a parallel ingest worker, until D3 is closed.
 - Citizen self-serve access to the raw document library.
 - Treating this technical draft as the whole program vision; that frame is [municipal-information-vision.md](municipal-information-vision.md).
 
@@ -303,7 +305,8 @@ If either walkthrough cannot be specified without inventing missing product deci
 | Gate | State |
 |---|---|
 | Board / product reading | Equilibrium recorded, still editable |
-| D1–D4 signed in the decision acta | Pending |
+| D1, D2, and D4 signed in the decision acta | Signed |
+| D3 scanning, OCR, and faithful digital copy | Pending |
 | Vision ceiling accepted | Pending |
 | Human OK to open an OpenSpec change | Pending |
 | Proposal / specs / design / tasks | Not started |
