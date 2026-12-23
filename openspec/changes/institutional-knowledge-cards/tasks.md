@@ -1,6 +1,7 @@
 ## 0. Setup and plan gate (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Wait for human OK on this proposal, specs, design, and tasks before any implementation
+- [x] 0.1 Wait for human OK on this proposal, specs, design, and tasks before any implementation
+  - Evidence: product owner approved the plan on 2026-12-22 and explicitly deferred apply
 - [ ] 0.2 Create feature branch `feature/institutional-knowledge-cards` from the approved plan branch
 - [ ] 0.3 Confirm baseline: `extract-text.ts` PDF stub, `index_document`, `search_knowledge_chunks`, `/settings/knowledge`
 

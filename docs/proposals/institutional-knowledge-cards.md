@@ -1,8 +1,8 @@
 # DRAFT proposal: institutional knowledge cards
 
-> **Status:** merged into `openspec/changes/institutional-knowledge-cards/`. Plan review pending.  
+> **Status:** merged into `openspec/changes/institutional-knowledge-cards/`. Plan approved.  
 > **Kind:** source draft for the opened OpenSpec change.  
-> **Apply:** forbidden until human OK on the plan and a second OK before apply.  
+> **Apply:** forbidden until a second human OK.  
 > **Merge target:** `openspec/changes/institutional-knowledge-cards/`, extending archived `chatbot-llm` and `audience-aware-knowledge-policy`.  
 > **Program frame:** [municipal-information-vision.md](municipal-information-vision.md)  
 > **Decision acta:** [decision-acta-knowledge-v1.md](decision-acta-knowledge-v1.md)  
@@ -310,5 +310,5 @@ If either walkthrough cannot be specified without inventing missing product deci
 | Vision ceiling accepted | Signed |
 | Human OK to open an OpenSpec change | Signed |
 | Proposal / specs / design / tasks | Written in `openspec/changes/institutional-knowledge-cards/` |
-| Plan review after ff | Pending |
-| Apply | Forbidden until plan OK |
+| Plan review after ff | Signed |
+| Apply | Forbidden until a second human OK |
