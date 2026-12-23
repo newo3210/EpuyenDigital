@@ -1,6 +1,6 @@
 # DRAFT acta: minimum decisions before formal approval
 
-> **Status:** partially signed. D1, D2, and D4 are recorded. D3 remains open.  
+> **Status:** D1–D4 signed. Vision ceiling still pending.  
 > **Kind:** product decision record. Not an OpenSpec change.  
 > **Does not authorize:** opening `openspec/changes/`, editing main specs, or writing application code.  
 > **Companions:** [municipal-information-vision.md](municipal-information-vision.md) · [institutional-knowledge-cards.md](institutional-knowledge-cards.md)  
@@ -17,7 +17,7 @@ The technical draft still lists six open questions. Two of them can wait for a l
 - Whether a citizen later continues with an area bot.
 - Whether prepared handoff becomes an appointment module.
 
-The four below change the first evolution. D1, D2, and D4 are now signed. D3 is still open because the product owner asked to treat scanning, OCR, and faithful digital-copy certification as a separate conversation.
+The four below change the first evolution. All four are now signed.
 
 ---
 
@@ -61,18 +61,18 @@ The four below change the first evolution. D1, D2, and D4 are now signed. D3 is 
 
 **Question.** When a heavy scan enters ingest, which isolation rule applies on day 1: a reserved citizen slot, or a second process?
 
-**Human statement (2026-12-22).** The product owner does not expect scan ingest and WhatsApp attention to run in parallel. Scanning, OCR, and certification of a faithful digital copy of a scan need a separate project, or a better conversation, before any isolation rule is chosen.
+**Signed decision.** Mass scanning, archive OCR, and faithful digital-copy certification stay out of this change. They are a separate line or project, with their own administrative and technical circuit.
 
-**Human decision.** Pending. Reserved slot and second process were not chosen.
+This evolution includes only the extraction needed for internal consultation and card drafting. The original file stays intact. Original, extracted text, and manual text stay separate sources.
 
-**Consequence until D3 is closed.** The first OpenSpec change MUST NOT assume a parallel scan/OCR pipeline, a second worker, or faithful-copy certification. Those stay out until this conversation is finished.
+If real ingest affects attention latency, isolate the process before scaling volume. Do not start with seven workers, and do not assume ingest and WhatsApp attention run in parallel.
 
 | Field | Value |
 |---|---|
 | Recommended | Reserved citizen slot on day 1; second process only if the benchmark requires it |
-| Human decision | Pending: scanning, OCR, and faithful digital-copy certification need a separate project or a better conversation |
-| Signed by | _pending_ |
-| Date | _pending_ |
+| Human decision | Mass scan, archive OCR, and faithful copy are a separate project. This change extracts only what consultation and cards need. Isolate ingest before scaling volume if attention latency suffers. |
+| Signed by | Product owner, review form |
+| Date | 2026-12-22 |
 
 ---
 
@@ -80,7 +80,7 @@ The four below change the first evolution. D1, D2, and D4 are now signed. D3 is 
 
 **Question.** What minimum quality must the extractor pass on real Epuyén PDFs, and what happens if OCR fails?
 
-**Signed decision.** The winning extractor is chosen by benchmark, not by name. On the municipal set that is in scope for the change being approved — digital ordinance, resolution, form with tables, and document with annexes — it MUST:
+**Signed decision.** The winning extractor is chosen by benchmark, not by name. On the municipal set that is in scope for this change — digital ordinance, resolution, form with tables, and document with annexes — it MUST:
 
 1. Produce reviewable text a staff member can compare with the original page.
 2. Preserve article or section numbering when the original has it.
@@ -89,7 +89,7 @@ The four below change the first evolution. D1, D2, and D4 are now signed. D3 is 
 
 If extraction fails: keep the original file, mark extraction failed with a reason, and allow a manual transcription as a **separate** source. Do not invent missing text. Do not publish a card whose required source cannot be reviewed.
 
-Scan OCR and faithful digital-copy certification stay with D3. They are not required to close D4.
+Mass scanning, archive OCR, and faithful digital-copy certification stay out of this change, per signed D3.
 
 **Why.** “Text came out” is not enough. A flattened table or a file with no reviewable text can look indexed and still be unusable.
 
@@ -104,13 +104,13 @@ Scan OCR and faithful digital-copy certification stay with D3. They are not requ
 
 ## Deferred questions
 
-These stay open and MUST NOT block D1, D2, or D4:
+These stay open and MUST NOT block D1–D4:
 
 | Question | Why it can wait |
 |---|---|
 | After classification, does the citizen later continue with an area bot? | First evolution keeps the current WhatsApp thread and human handoff. |
 | Is prepared handoff only inbox context, or a later appointment module? | Appointments are out of the first change. |
-| Scanning, OCR, and faithful digital-copy certification | Held open as D3. |
+| Mass scanning, archive OCR, and faithful digital-copy certification | Separate line or project, per signed D3. |
 
 ---
 
@@ -119,12 +119,12 @@ These stay open and MUST NOT block D1, D2, or D4:
 Institutional formality and technical formality stay separate.
 
 1. **Ceiling approval.** A human accepts [municipal-information-vision.md](municipal-information-vision.md) as the program frame: archive + cards + attention. Main specs stay untouched.
-2. **Scoped proposal.** Only then open `openspec/changes/<name>/`. Copy the Why. Restrict What Changes to the first evolution that D1–D4 allow: source separation, archive consultation without a card, cards with states and SQL ACL, citizen WhatsApp from published cards only. Leave out appointments, GDE/expedientes, area bots, and — until D3 is closed — scan OCR and faithful-copy certification.
+2. **Scoped proposal.** Only then open `openspec/changes/<name>/`. Copy the Why. Restrict What Changes to the first evolution that D1–D4 allow: extraction for internal consultation and cards, source separation, archive consultation without a card, cards with states and SQL ACL, citizen WhatsApp from published cards only. Leave out appointments, GDE/expedientes, area bots, mass scanning, archive OCR, and faithful-copy certification.
 3. **Delta specs and `design.md`.** Map to what already exists: `knowledge-docs`, worker `index_document` / `bot_reply` / `assistant_ask`, SQL search functions, `/settings/knowledge`. State explicitly that `index_status` is not a publication state.
 4. **Gate in `tasks.md`.** Put first the in-scope PDF benchmark and the two mandatory walkthroughs: staff archive without a card, and ordinance to WhatsApp with draft cards blocked. Mass card generation comes after those gates.
 5. **Double human OK.** Review after `ff` (proposal / specs / design / tasks). Second OK before apply / archive.
 
-Until D3 is signed and the vision ceiling is accepted, step 2 MUST NOT start.
+Until the vision ceiling is accepted, step 2 MUST NOT start.
 
 ---
 
@@ -134,7 +134,7 @@ Until D3 is signed and the vision ceiling is accepted, step 2 MUST NOT start.
 |---|---|
 | D1 card publisher | Signed: admin and owning area lead |
 | D2 WhatsApp v1 retrieval | Signed: published cards only |
-| D3 scanning, OCR, faithful copy, worker isolation | Pending |
+| D3 scanning, OCR, faithful copy, worker isolation | Signed: mass scan / archive OCR / faithful copy out of this change; isolate ingest before scaling volume if attention latency suffers |
 | D4 extractor quality and extraction fallback | Signed: benchmark + separate manual text |
 | Vision ceiling accepted | Pending |
-| OpenSpec change opened | Forbidden until D3 and the vision ceiling are signed |
+| OpenSpec change opened | Forbidden until the vision ceiling is signed |

@@ -33,6 +33,7 @@ These are functional layers. They MAY share Next.js, the Node worker, Supabase, 
 The documentary infrastructure.
 
 - Digitization and OCR / text extraction
+- Later, as a separate line: mass scanning, archive OCR, and faithful digital-copy certification
 - Catalog and classification by area
 - Search and consultation of documents
 - Originals, extracted text, manual text, and metadata
@@ -114,10 +115,10 @@ The program MAY advance in stages. Later stages MUST NOT be smuggled into the fi
 
 | Stage | Intent | Typical proof |
 |---|---|---|
-| 1. Readable archive | Real extraction; staff can add, classify, find, and read a digitized document without creating a card | Staff walkthrough |
+| 1. Readable archive | Extraction needed for internal consultation and cards; staff can add, classify, find, and read a document without creating a card | Staff walkthrough |
 | 2. Validated knowledge | Cards, sources, review, publication, retrieval by depth | Ordinance-to-citizen walkthrough |
 | 3. Richer attention | Prepared handoff context; later appointments or area assistants if approved | Product decision, separate change |
-| 4. Archive maturity | Inventory, duplicates, conflicting or expired norms | Later archive change |
+| 4. Archive maturity | Inventory, duplicates, conflicting or expired norms; mass scanning, archive OCR, and faithful digital-copy certification as a separate line | Later archive change |
 
 Stage 1 and stage 2 MAY share the extractor work. Card publication MUST NOT be a prerequisite for staff consultation of a catalogued document.
 
@@ -127,7 +128,7 @@ The first technical draft stays scoped to the smallest evolution that can prove 
 
 ## Required proofs before a merged OpenSpec change
 
-1. **Staff archive walkthrough.** A municipal employee adds a municipal document, classifies it, finds it, and reads the original plus extracted text. No knowledge card is required. No citizen conversation is required. Scanned originals, OCR, and faithful digital-copy certification wait for D3 in the decision acta.
+1. **Staff archive walkthrough.** A municipal employee adds a municipal document, classifies it, finds it, and reads the original plus extracted text. The original stays intact. No knowledge card is required. No citizen conversation is required. Mass scanning, archive OCR, and faithful digital-copy certification stay in a separate line.
 2. **Ordinance-to-attention walkthrough.** An ordinance is uploaded, extracted, reviewed, turned into citizen and operational cards, published, and then used or cited when a neighbor asks on WhatsApp. Draft cards stay out of citizen retrieval. The operator can see sources and publication state.
 
 If either walkthrough cannot be specified without inventing a missing product decision, that decision stays open and the change stays unapproved.
@@ -151,6 +152,7 @@ This vision does not authorize code, schema changes, or edits to main specs.
 - Approving implementation
 - Opening `openspec/changes/<name>/`
 - Building a full DMS, mass-import suite, or citizen document portal in the first change
+- Mass scanning, archive OCR, and faithful digital-copy certification in the first change
 - Replacing Mesa de Entrada Digital with a new stack
 - Appointments, expedientes, or a citizen administrative profile
 
@@ -161,8 +163,7 @@ This vision does not authorize code, schema changes, or edits to main specs.
 | Gate | State |
 |---|---|
 | Board / product reading | Frame recorded, still editable |
-| D1, D2, and D4 signed in the decision acta | Signed |
-| D3 scanning, OCR, and faithful digital copy | Pending |
+| D1–D4 signed in the decision acta | Signed |
 | Human OK to treat this as program scope | Pending |
 | Human OK to open an OpenSpec change | Pending |
 | Apply | Forbidden until those gates pass |
