@@ -1,0 +1,12 @@
+change: institutional-knowledge-cards
+status: proposed
+created: 2026-12-22
+roadmap_phase: "6"
+requirements: [BOT-01, BOT-02, BOT-03, BOT-06, BOT-13]
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  specs: specs/
