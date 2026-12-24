@@ -68,7 +68,7 @@ Siempre, en paralelo a la respuesta:
 - **Borrador**: si `LLM_CHAT_BASE_URL` y `LLM_CHAT_API_KEY` están definidos, el texto sale del modelo con español institucional. Si no, se usa el texto de la ficha recuperada.
 - **Adjunto**: solo si el documento está vigente, es `public_guidance` y `citizen_use=attach`. Un archivo interno no llama a Evolution.
 - **Asistente interno** (`/assistant`): `audience=operator`, puede usar fichas publicadas permitidas y fragmentos del corpus, proponer archivos compartibles y vincularlos a una nota o tarea. No envía WhatsApp y no reanuda un hilo pausado.
-- **Catálogo**: `/settings/knowledge/[documentId]` muestra el original y el texto extraído aunque no exista ficha. `index_status=ready` no publica una ficha.
+- **Catálogo**: `/settings/knowledge/[documentId]` muestra el original y el texto extraído aunque no exista ficha. Las páginas sin texto siguen listadas. `index_status=ready` no publica una ficha. `extraction_status=ready` no significa que todas las páginas se hayan leído.
 
 Handoff: el acuse al vecino ("Tu consulta fue derivada a [Área]. Te responde una persona a la brevedad.") se envía **una sola vez** por episodio de cola, no en cada mensaje (bug del CRM).
 

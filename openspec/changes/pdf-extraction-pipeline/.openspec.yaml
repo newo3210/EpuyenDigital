@@ -1,0 +1,12 @@
+change: pdf-extraction-pipeline
+status: applying
+created: 2026-12-24
+roadmap_phase: "6"
+requirements: [BOT-01, BOT-02, BOT-13]
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  specs: specs/

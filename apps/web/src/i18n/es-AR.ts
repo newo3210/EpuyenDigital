@@ -688,6 +688,7 @@ export const esAR = {
       failed: 'Falló',
     },
     noExtracted: 'Todavía no hay texto extraído revisable.',
+    emptyPage: 'Esta página no tiene texto revisable.',
     openOriginal: 'Abrir original',
     cardsTitle: 'Fichas',
     cardsEmpty: 'Este documento todavía no tiene fichas. Se puede consultar igual.',

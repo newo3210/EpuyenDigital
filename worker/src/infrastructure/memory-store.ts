@@ -492,13 +492,15 @@ export class MemoryWorkerStore implements WorkerStore {
   async setKnowledgeExtraction(
     documentId: string,
     extractedText: string | null,
-    _pages: Array<{ page: number; text: string }>,
+    pages: Array<{ page: number; text: string }>,
     status: string,
     error: string | null,
   ) {
     const doc = this.knowledgeDocs.get(documentId);
     if (!doc) return;
     doc.extractedText = status === "ready" ? extractedText : doc.extractedText ?? null;
+    doc.extractedPages = pages;
+    doc.extractionStatus = status;
     doc.indexError = error;
   }
 

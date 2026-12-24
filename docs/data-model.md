@@ -1,6 +1,6 @@
 # Modelo de datos — Mesa de Entrada Digital Epuyén
 
-> Estado: diseño inicial (2026-09-30), actualizado 2026-12-24 con `institutional-knowledge-cards` (migración `supabase/migrations/20261224120000_institutional_knowledge_cards.sql`) además de channel core, foundation, areas e inbox. Nombres técnicos en inglés; comentarios en español.
+> Estado: diseño inicial (2026-09-30), actualizado 2026-12-24 con `institutional-knowledge-cards` y `pdf-extraction-pipeline` (migraciones `20261224120000_institutional_knowledge_cards.sql` y `20261224160000_pdf_extraction_pages.sql`) además de channel core, foundation, areas e inbox. Nombres técnicos en inglés; comentarios en español.
 > Convenciones: toda tabla de negocio tiene `id uuid pk`, `org_id uuid not null`, `created_at`, `updated_at` (trigger). RLS habilitado en todas.
 > Marcas: **[implementado]** existe en la base; **[pendiente]** columna diseñada que todavía no se creó; el resto es diseño.
 
@@ -175,7 +175,7 @@ Las transiciones (`create_task`, `claim_task`, `delegate_task`, `accept_task`, `
 ## 7. Bot y conocimiento
 
 ### `knowledge_documents` [implementado — institutional-knowledge-cards]
-`title`, `source_kind (pdf|text|faq|url)`, `storage_path`, `body_text` (solo documentos sin archivo), `extracted_text`, `extracted_pages jsonb`, `manual_text`, `extraction_status (pending|ready|failed)`, `extraction_error`, `extractor`, `area_id null` (null = catálogo de toda la organización), `is_active`, `valid_until null`, `indexed_at`, `index_status` (solo procesamiento: pending|indexing|ready|failed), `visibility (public_guidance|internal|restricted)`, `citizen_use (none|summarize_only|cite_title|attach)`, `internal_use (summarize|cite|attach|share_cross_area)`, `share_with_area_ids uuid[]`. Check: `citizen_use=attach` solo con `visibility=public_guidance`. Un texto pegado junto a un archivo se guarda en `manual_text` y no pisa el original. Escritura por RPC para admin y referente de área.
+`title`, `source_kind (pdf|text|faq|url)`, `storage_path`, `body_text` (solo documentos sin archivo), `extracted_text`, `extracted_pages jsonb` (una entrada por página, `text` vacío si esa página no tiene capa de texto), `manual_text`, `extraction_status (pending|ready|failed)`, `extraction_error`, `extractor`, `area_id null` (null = catálogo de toda la organización), `is_active`, `valid_until null`, `indexed_at`, `index_status` (solo procesamiento: pending|indexing|ready|failed), `visibility (public_guidance|internal|restricted)`, `citizen_use (none|summarize_only|cite_title|attach)`, `internal_use (summarize|cite|attach|share_cross_area)`, `share_with_area_ids uuid[]`. Check: `citizen_use=attach` solo con `visibility=public_guidance`. Un texto pegado junto a un archivo se guarda en `manual_text` y no pisa el original. Escritura por RPC para admin y referente de área.
 
 ### `knowledge_chunks` [implementado — audience-aware]
 `document_id`, `chunk_index`, `content`, `embedding vector(1536)`, `metadata jsonb`. `search_knowledge_chunks` prefiere coseno cuando hay embedding y, si no, trigram. Siempre aplica la audiencia. El asistente interno puede usar fragmentos permitidos. El WhatsApp ciudadano ya no busca fragmentos.

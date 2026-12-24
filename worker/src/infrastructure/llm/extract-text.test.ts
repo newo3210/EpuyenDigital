@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractKnowledgeBody, selectIndexText, splitPdfPages } from "./extract-text.js";
-import { buildMinimalPdf } from "./minimal-pdf.js";
+import { buildMinimalPdf, buildMinimalPdfPages } from "./minimal-pdf.js";
 
 describe("extractKnowledgeBody", () => {
   it("does not let pasted text replace a stored PDF", async () => {
@@ -30,6 +30,34 @@ describe("extractKnowledgeBody", () => {
     });
     expect(broken.text).toBe("");
     expect(broken.error).toBe("PDF_TEXT_UNAVAILABLE");
+  });
+
+  it("keeps a blank page in a mixed PDF and stays ready", async () => {
+    const result = await extractKnowledgeBody({
+      bodyText: null,
+      storagePath: "mixto.pdf",
+      sourceKind: "pdf",
+      fileBytes: buildMinimalPdfPages(["Horario de Rentas", ""]),
+    });
+    expect(result.error).toBeNull();
+    expect(result.pages).toEqual([
+      { page: 1, text: expect.stringContaining("Horario de Rentas") },
+      { page: 2, text: "" },
+    ]);
+    expect(result.text).toContain("Horario de Rentas");
+  });
+
+  it("fails closed when every PDF page lacks text", async () => {
+    const result = await extractKnowledgeBody({
+      bodyText: null,
+      storagePath: "scan.pdf",
+      sourceKind: "pdf",
+      fileBytes: buildMinimalPdfPages(["", ""]),
+    });
+    expect(result.text).toBe("");
+    expect(result.error).toBe("PDF_TEXT_UNAVAILABLE");
+    expect(result.pages.map((page) => page.page)).toEqual([1, 2]);
+    expect(result.pages.every((page) => page.text === "")).toBe(true);
   });
 
   it("uses manual text only when there is no original file", async () => {
@@ -69,6 +97,14 @@ describe("splitPdfPages", () => {
     expect(splitPdfPages("Pagina uno\fPagina dos\f")).toEqual([
       { page: 1, text: "Pagina uno" },
       { page: 2, text: "Pagina dos" },
+    ]);
+  });
+
+  it("keeps an empty interior page and drops only the trailing form-feed artifact", () => {
+    expect(splitPdfPages("Pagina uno\f\fPagina tres\f")).toEqual([
+      { page: 1, text: "Pagina uno" },
+      { page: 2, text: "" },
+      { page: 3, text: "Pagina tres" },
     ]);
   });
 });
