@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { knowledgePolicySchema } from '@epuyen/shared';
+import { knowledgeCardWriteSchema, knowledgePolicySchema, type Json } from '@epuyen/shared';
 import { requirePageRole } from '@/features/auth/server';
 import { esAR } from '@/i18n/es-AR';
 import { createAdminSupabase } from '@/infrastructure/supabase/admin';
@@ -137,4 +137,114 @@ export async function setOrgBotPausedAction(
     status: 'ok',
     message: paused ? esAR.knowledge.botPaused : esAR.knowledge.botResumed,
   };
+}
+
+function actionError(error: { message: string } | null): KnowledgeActionState {
+  if (!error) return { status: 'ok' };
+  if (error.message.includes('FORBIDDEN')) {
+    return { status: 'error', message: esAR.knowledge.errors.forbidden };
+  }
+  if (error.message.includes('SOURCE_NOT_REVIEWABLE')) {
+    return { status: 'error', message: esAR.knowledge.errors.sourceNotReviewable };
+  }
+  return { status: 'error', message: esAR.knowledge.errors.saveFailed };
+}
+
+// saveKnowledgeManualTextAction - stores a transcription beside the original.
+export async function saveKnowledgeManualTextAction(
+  _previous: KnowledgeActionState,
+  formData: FormData,
+): Promise<KnowledgeActionState> {
+  await requirePageRole(['admin', 'area_lead']);
+  const id = readText(formData, 'id') ?? '';
+  const manualText = readText(formData, 'manualText')?.trim() ?? '';
+  if (!id || manualText.length < 2) return { status: 'error', message: esAR.knowledge.errors.required };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc('save_knowledge_manual_text', {
+    p_id: id,
+    p_manual_text: manualText,
+  });
+  if (error) return actionError(error);
+  revalidatePath('/settings/knowledge');
+  revalidatePath(`/settings/knowledge/${id}`);
+  return { status: 'ok', message: esAR.knowledge.manualSaved };
+}
+
+// upsertKnowledgeCardAction - creates or corrects a draft card. Status stays in SQL.
+export async function upsertKnowledgeCardAction(
+  _previous: KnowledgeActionState,
+  formData: FormData,
+): Promise<KnowledgeActionState> {
+  await requirePageRole(['admin', 'area_lead']);
+  const documentId = readText(formData, 'documentId') ?? '';
+  const pageRaw = readText(formData, 'page');
+  const parsed = knowledgeCardWriteSchema.safeParse({
+    id: readText(formData, 'id') || null,
+    areaId: readText(formData, 'areaId') || null,
+    title: readText(formData, 'title') ?? '',
+    topic: readText(formData, 'topic') ?? '',
+    audience: readText(formData, 'audience') || 'citizen',
+    summary: readText(formData, 'summary') ?? '',
+    structured: {},
+    validUntil: null,
+    sources: [
+      {
+        documentId,
+        page: pageRaw ? Number(pageRaw) : null,
+        section: readText(formData, 'section') || null,
+      },
+    ],
+  });
+  if (!parsed.success) return { status: 'error', message: esAR.knowledge.errors.required };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc('upsert_knowledge_card', {
+    p_id: parsed.data.id,
+    p_area_id: parsed.data.areaId,
+    p_title: parsed.data.title,
+    p_topic: parsed.data.topic,
+    p_audience: parsed.data.audience,
+    p_summary: parsed.data.summary,
+    p_structured: parsed.data.structured as Json,
+    p_valid_until: parsed.data.validUntil,
+    p_sources: parsed.data.sources as Json,
+  });
+  if (error) return actionError(error);
+  revalidatePath('/settings/knowledge');
+  revalidatePath(`/settings/knowledge/${documentId}`);
+  return { status: 'ok', message: esAR.knowledge.cardSaved };
+}
+
+// submitKnowledgeCardReviewAction - draft to in_review through the SQL transition.
+export async function submitKnowledgeCardReviewAction(
+  _previous: KnowledgeActionState,
+  formData: FormData,
+): Promise<KnowledgeActionState> {
+  await requirePageRole(['admin', 'area_lead']);
+  const id = readText(formData, 'id') ?? '';
+  const documentId = readText(formData, 'documentId') ?? '';
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc('set_knowledge_card_status', {
+    p_id: id,
+    p_expected: 'draft',
+    p_next: 'in_review',
+    p_note: 'submitted',
+  });
+  if (error) return actionError(error);
+  revalidatePath(`/settings/knowledge/${documentId}`);
+  return { status: 'ok', message: esAR.knowledge.cardInReview };
+}
+
+// publishKnowledgeCardAction - admin or owning area lead. Operators are rejected in SQL.
+export async function publishKnowledgeCardAction(
+  _previous: KnowledgeActionState,
+  formData: FormData,
+): Promise<KnowledgeActionState> {
+  await requirePageRole(['admin', 'area_lead']);
+  const id = readText(formData, 'id') ?? '';
+  const documentId = readText(formData, 'documentId') ?? '';
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc('publish_knowledge_card', { p_id: id });
+  if (error) return actionError(error);
+  revalidatePath(`/settings/knowledge/${documentId}`);
+  return { status: 'ok', message: esAR.knowledge.cardPublished };
 }

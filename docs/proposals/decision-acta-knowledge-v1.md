@@ -1,12 +1,12 @@
 # DRAFT acta: minimum decisions before formal approval
 
-> **Status:** D1–D4 signed. Vision ceiling accepted. Plan approved. Apply still forbidden.  
+> **Status:** D1–D4 signed. Vision ceiling accepted. Plan approved. Second OK to apply recorded 2026-12-24. Archive still needs a later human OK.
 > **Kind:** product decision record. Not an OpenSpec change.  
-> **Does not authorize:** editing main specs, applying the change, or writing application code.  
+> **Does not authorize:** archive, mass scanning, archive OCR, or faithful digital-copy certification.  
 > **Companions:** [municipal-information-vision.md](municipal-information-vision.md) · [institutional-knowledge-cards.md](institutional-knowledge-cards.md)  
 > **Date:** 2026-12-22
 
-This acta records the four product decisions and the vision-ceiling acceptance. It MUST NOT be implemented. The scoped change lives at `openspec/changes/institutional-knowledge-cards/`. The plan was approved on 2026-12-22. Apply still needs a second human OK.
+This acta records the four product decisions and the vision-ceiling acceptance. The scoped change lives at `openspec/changes/institutional-knowledge-cards/`. The plan was approved on 2026-12-22. The second human OK to apply was given on 2026-12-24. Archive still needs a later human OK.
 
 ---
 
@@ -122,7 +122,7 @@ Institutional formality and technical formality stay separate.
 2. **Scoped proposal.** Done: `openspec/changes/institutional-knowledge-cards/`. Why copied. What Changes restricted to the first evolution that D1–D4 allow.
 3. **Delta specs and `design.md`.** Done in that change folder. Mapped to `knowledge-docs`, worker `index_document` / `bot_reply` / `assistant_ask`, SQL search functions, `/settings/knowledge`. `index_status` is not a publication state.
 4. **Gate in `tasks.md`.** Done: PDF benchmark and the two walkthroughs come before mass card generation.
-5. **Double human OK.** Plan review after `ff` was signed on 2026-12-22. Second OK before apply / archive is still pending.
+5. **Double human OK.** Plan review after `ff` was signed on 2026-12-22. Second OK to apply was given on 2026-12-24. Archive still needs a later human OK.
 
 ---
 
@@ -137,4 +137,4 @@ Institutional formality and technical formality stay separate.
 | Vision ceiling accepted | Signed: 2026-12-22, product owner |
 | OpenSpec change opened | Opened: `openspec/changes/institutional-knowledge-cards/` |
 | Plan review after ff | Signed: 2026-12-22, product owner; apply deferred |
-| Apply | Forbidden until a second human OK |
+| Apply | Second OK: 2026-12-24, product owner. Archive still pending |

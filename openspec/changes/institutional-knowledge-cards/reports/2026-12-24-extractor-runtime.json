@@ -1,0 +1,42 @@
+[
+  {
+    "path": "1406 - 2026.pdf",
+    "error": null,
+    "extractor": "pdftotext-layout",
+    "chars": 30336,
+    "pages": 6,
+    "hasArticulo": true,
+    "pasteWon": false,
+    "preview": "YO DIGO NO A LA MINA MUNICIPALIDAD DE EPUYEN "
+  },
+  {
+    "path": "1417 - 2026 .pdf",
+    "error": null,
+    "extractor": "pdftotext-layout",
+    "chars": 239138,
+    "pages": 54,
+    "hasArticulo": true,
+    "pasteWon": false,
+    "preview": "EPUYE/Y YO DIGO 0 "
+  },
+  {
+    "path": "R 17 - 2026 .pdf",
+    "error": null,
+    "extractor": "pdftotext-layout",
+    "chars": 5489,
+    "pages": 2,
+    "hasArticulo": true,
+    "pasteWon": false,
+    "preview": "YO DIGO NO A LA MINA MUNICIPALIDAD DE EPUYEN "
+  },
+  {
+    "path": "1388 - 2026.pdf",
+    "error": "PDF_TEXT_UNAVAILABLE",
+    "extractor": "pdftotext-layout",
+    "chars": 0,
+    "pages": 0,
+    "hasArticulo": false,
+    "pasteWon": false,
+    "preview": ""
+  }
+]

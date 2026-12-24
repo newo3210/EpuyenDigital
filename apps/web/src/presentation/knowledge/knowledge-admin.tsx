@@ -222,6 +222,9 @@ export function KnowledgeAdmin({
                   {doc.isActive ? '' : ` · ${copy.inactive}`}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
+                  <a href={`/settings/knowledge/${doc.id}`} className="rounded border border-line px-2 py-1 text-xs">
+                    {copy.consult}
+                  </a>
                   <form action={toggleAction}>
                     <input type="hidden" name="id" value={doc.id} />
                     <input type="hidden" name="active" value={doc.isActive ? 'false' : 'true'} />

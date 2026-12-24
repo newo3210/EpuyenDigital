@@ -4,6 +4,7 @@ import { MemoryWorkerStore } from "../infrastructure/memory-store.js";
 import { MemoryVisionClient } from "../infrastructure/llm/vision-client.js";
 import { MemoryEvolutionClient } from "../infrastructure/evolution/client.js";
 import type { EmbeddingClient } from "../infrastructure/llm/embedding-client.js";
+import { buildMinimalPdf } from "../infrastructure/llm/minimal-pdf.js";
 import { handleIndexDocument } from "./index-document.js";
 import type { JobContext } from "./types.js";
 
@@ -111,7 +112,7 @@ describe("handleIndexDocument", () => {
       mime: "text/plain",
     });
     store.storage.set(`${KNOWLEDGE_DOCS_BUCKET}::${storagePath}`, {
-      bytes: new TextEncoder().encode("%PDF-1.1\nBT (Horario de Rentas) Tj ET"),
+      bytes: buildMinimalPdf("Horario de Rentas"),
       mime: "application/pdf",
     });
     await handleIndexDocument(
@@ -146,5 +147,59 @@ describe("handleIndexDocument", () => {
     expect(store.knowledgeDocs.get(documentId)?.indexStatus).toBe("failed");
     expect(store.knowledgeDocs.get(documentId)?.indexError).toBe("STORAGE_READ_FAILED");
     expect(store.knowledgeHits).toHaveLength(0);
+  });
+
+  it("does not let pasted body text replace the original PDF", async () => {
+    const store = new MemoryWorkerStore();
+    const documentId = crypto.randomUUID();
+    const storagePath = `${store.line.orgId}/rentas.pdf`;
+    store.knowledgeDocs.set(documentId, {
+      id: documentId,
+      orgId: store.line.orgId,
+      title: "PDF",
+      bodyText: "Texto pegado que no debe indexarse",
+      manualText: null,
+      storagePath,
+      isActive: true,
+      sourceKind: "pdf",
+    });
+    store.storage.set(`${KNOWLEDGE_DOCS_BUCKET}::${storagePath}`, {
+      bytes: buildMinimalPdf("Horario de Rentas"),
+      mime: "application/pdf",
+    });
+    await handleIndexDocument(
+      { type: "index_document", documentId, orgId: store.line.orgId },
+      ctx(store, null),
+    );
+    expect(store.knowledgeHits.some((hit) => hit.content.includes("Horario de Rentas"))).toBe(true);
+    expect(store.knowledgeHits.some((hit) => hit.content.includes("Texto pegado"))).toBe(false);
+    expect(store.knowledgeDocs.get(documentId)?.extractedText).toContain("Horario de Rentas");
+  });
+
+  it("fails closed when the original PDF has no reviewable text and keeps the storage path", async () => {
+    const store = new MemoryWorkerStore();
+    const documentId = crypto.randomUUID();
+    const storagePath = `${store.line.orgId}/scan.pdf`;
+    store.knowledgeDocs.set(documentId, {
+      id: documentId,
+      orgId: store.line.orgId,
+      title: "Scan",
+      bodyText: "Pegado que no debe indexarse",
+      manualText: null,
+      storagePath,
+      isActive: true,
+      sourceKind: "pdf",
+    });
+    store.storage.set(`${KNOWLEDGE_DOCS_BUCKET}::${storagePath}`, {
+      bytes: new TextEncoder().encode("%PDF-1.1\nnot a real pdf"),
+      mime: "application/pdf",
+    });
+    await handleIndexDocument(
+      { type: "index_document", documentId, orgId: store.line.orgId },
+      ctx(store, null),
+    );
+    expect(store.knowledgeDocs.get(documentId)?.indexStatus).toBe("failed");
+    expect(store.knowledgeDocs.get(documentId)?.storagePath).toBe(storagePath);
+    expect(store.knowledgeHits.some((hit) => hit.content.includes("Pegado"))).toBe(false);
   });
 });

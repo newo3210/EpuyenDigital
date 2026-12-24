@@ -528,6 +528,36 @@ isOneToOne: false
                            },
 "reindex_knowledge_document":
 { Args: { "p_id": string }; Returns: { "result_id": string,"result_hint": string }[]
+                           },
+"get_knowledge_document":
+{ Args: { "p_id": string }; Returns: { "result_id": string,"result_title": string,"result_source_kind": string,"result_storage_path": string | null,"result_body_text": string | null,"result_extracted_text": string | null,"result_extracted_pages": Json,"result_manual_text": string | null,"result_extraction_status": string,"result_extraction_error": string | null,"result_index_status": string,"result_index_error": string | null,"result_area_id": string | null,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_is_active": boolean }[]
+                           },
+"save_knowledge_manual_text":
+{ Args: { "p_id": string,"p_manual_text": string }; Returns: { "result_id": string,"result_hint": string }[]
+                           },
+"upsert_knowledge_card":
+{ Args: { "p_id": string | null,"p_area_id": string | null,"p_title": string,"p_topic": string,"p_audience": string,"p_summary": string,"p_structured": Json,"p_valid_until": string | null,"p_sources": Json }; Returns: { "result_id": string,"result_hint": string }[]
+                           },
+"set_knowledge_card_status":
+{ Args: { "p_id": string,"p_expected": string,"p_next": string,"p_note"?: string | null }; Returns: { "result_id": string,"result_hint": string }[]
+                           },
+"publish_knowledge_card":
+{ Args: { "p_id": string }; Returns: { "result_id": string,"result_hint": string }[]
+                           },
+"list_knowledge_cards":
+{ Args: { "p_document_id"?: string | null }; Returns: { "result_id": string,"result_title": string,"result_topic": string,"result_audience": string,"result_status": string,"result_area_id": string | null,"result_summary": string,"result_valid_until": string | null,"result_validated_at": string | null }[]
+                           },
+"search_published_citizen_cards":
+{ Args: { "p_org_id": string,"p_query": string,"p_limit"?: number }; Returns: { "result_card_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_storage_path": string | null }[]
+                           },
+"search_operator_knowledge_cards":
+{ Args: { "p_org_id": string,"p_query": string,"p_limit"?: number,"p_actor_area_ids"?: string[],"p_actor_is_admin"?: boolean }; Returns: { "result_card_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
+                           },
+"operator_search_knowledge_cards":
+{ Args: { "p_query": string,"p_limit"?: number }; Returns: { "result_card_id": string,"result_document_id": string,"result_title": string,"result_content": string,"result_score": number,"result_visibility": string,"result_citizen_use": string,"result_internal_use": string,"result_area_id": string | null,"result_share_with_area_ids": string[],"result_storage_path": string | null }[]
+                           },
+"set_knowledge_extraction":
+{ Args: { "p_document_id": string,"p_extracted_text": string | null,"p_extracted_pages": Json,"p_status": string,"p_error": string | null,"p_extractor": string | null }; Returns: undefined
                            }
           }
           Enums: {

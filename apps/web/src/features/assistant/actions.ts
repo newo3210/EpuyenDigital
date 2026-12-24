@@ -95,18 +95,38 @@ export async function askAssistantAction(
     queryEmbedding = null;
     logAssistant(error instanceof Error ? error.message : 'EMBEDDING_FAILED');
   }
-  const { data, error } = await supabase.rpc('operator_search_knowledge', {
-    p_query: question,
-    p_limit: 5,
-    p_query_embedding: queryEmbedding,
-  });
-  if (error) return { status: 'error', message: esAR.assistant.errors.failed };
+  const [{ data: cardData, error: cardError }, { data, error }] = await Promise.all([
+    supabase.rpc('operator_search_knowledge_cards', {
+      p_query: question,
+      p_limit: 5,
+    }),
+    supabase.rpc('operator_search_knowledge', {
+      p_query: question,
+      p_limit: 5,
+      p_query_embedding: queryEmbedding,
+    }),
+  ]);
+  if (error || cardError) return { status: 'error', message: esAR.assistant.errors.failed };
   const { data: memberships } = await supabase
     .from('area_members')
     .select('area_id')
     .eq('user_id', operator.id);
   const actorAreaIds = (memberships ?? []).map((row) => row.area_id);
-  const hits: AudienceKnowledgeHit[] = (data ?? []).map((row) => ({
+  const cardHits: AudienceKnowledgeHit[] = (cardData ?? []).map((row) => ({
+    chunkId: row.result_card_id,
+    documentId: row.result_document_id,
+    title: row.result_title,
+    content: row.result_content,
+    score: Number(row.result_score ?? 0),
+    visibility: row.result_visibility as KnowledgeVisibility,
+    citizenUse: row.result_citizen_use as CitizenUse,
+    internalUse: row.result_internal_use as InternalUse,
+    areaId: row.result_area_id,
+    shareWithAreaIds: row.result_share_with_area_ids ?? [],
+    storagePath: row.result_storage_path,
+    isActive: true,
+  }));
+  const chunkHits: AudienceKnowledgeHit[] = (data ?? []).map((row) => ({
     chunkId: row.result_chunk_id,
     documentId: row.result_document_id,
     title: row.result_title,
@@ -120,6 +140,7 @@ export async function askAssistantAction(
     storagePath: row.result_storage_path,
     isActive: true,
   }));
+  const hits: AudienceKnowledgeHit[] = [...cardHits, ...chunkHits];
   const visibleHits = filterHitsForAudience(hits, {
     audience: 'operator',
     actorAreaIds,

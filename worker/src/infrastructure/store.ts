@@ -78,6 +78,8 @@ export type KnowledgeDocumentRow = {
   orgId: string;
   title: string;
   bodyText: string | null;
+  manualText?: string | null;
+  extractedText?: string | null;
   storagePath: string | null;
   isActive: boolean;
   sourceKind?: string | null;
@@ -219,6 +221,21 @@ export type WorkerStore = {
     limit?: number,
     options?: KnowledgeSearchOptions,
   ): Promise<KnowledgeHitRow[]>;
+  searchCitizenCards?(orgId: string, query: string, limit?: number): Promise<KnowledgeHitRow[]>;
+  searchOperatorCards?(
+    orgId: string,
+    query: string,
+    limit: number | undefined,
+    options?: KnowledgeSearchOptions,
+  ): Promise<KnowledgeHitRow[]>;
+  setKnowledgeExtraction?(
+    documentId: string,
+    extractedText: string | null,
+    pages: Array<{ page: number; text: string }>,
+    status: string,
+    error: string | null,
+    extractor: string | null,
+  ): Promise<void>;
   insertBotRun?(params: {
     orgId: string;
     conversationId: string | null;

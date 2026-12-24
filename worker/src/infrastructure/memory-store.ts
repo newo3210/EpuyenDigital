@@ -93,6 +93,8 @@ export class MemoryWorkerStore implements WorkerStore {
   conversations = new Map<string, BotConversationRow>();
   knowledgeDocs = new Map<string, KnowledgeDocumentRow>();
   knowledgeHits: KnowledgeHitRow[] = [];
+  citizenCards: KnowledgeHitRow[] = [];
+  operatorCards: KnowledgeHitRow[] = [];
   botRuns: Array<{
     id: string;
     decision: string;
@@ -466,6 +468,38 @@ export class MemoryWorkerStore implements WorkerStore {
       actorIsAdmin: Boolean(options?.actorIsAdmin),
     });
     return eligible.slice(0, limit);
+  }
+
+  async searchCitizenCards(_orgId: string, query: string, limit = 5) {
+    const needle = query.toLowerCase();
+    return this.citizenCards
+      .filter((hit) => hit.content.toLowerCase().includes(needle) || hit.title.toLowerCase().includes(needle))
+      .slice(0, limit);
+  }
+
+  async searchOperatorCards(_orgId: string, query: string, limit = 5, options?: KnowledgeSearchOptions) {
+    const needle = query.toLowerCase();
+    const matched = this.operatorCards.filter(
+      (hit) => hit.content.toLowerCase().includes(needle) || hit.title.toLowerCase().includes(needle),
+    );
+    return filterHitsForAudience(matched, {
+      audience: "operator",
+      actorAreaIds: options?.actorAreaIds ?? [],
+      actorIsAdmin: Boolean(options?.actorIsAdmin),
+    }).slice(0, limit);
+  }
+
+  async setKnowledgeExtraction(
+    documentId: string,
+    extractedText: string | null,
+    _pages: Array<{ page: number; text: string }>,
+    status: string,
+    error: string | null,
+  ) {
+    const doc = this.knowledgeDocs.get(documentId);
+    if (!doc) return;
+    doc.extractedText = status === "ready" ? extractedText : doc.extractedText ?? null;
+    doc.indexError = error;
   }
 
   async insertBotRun(params: {
