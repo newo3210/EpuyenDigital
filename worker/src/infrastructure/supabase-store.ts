@@ -780,7 +780,7 @@ class SupabaseWorkerStore implements WorkerStore {
     const { data } = await this.client
       .from("knowledge_documents")
       .select(
-        "id, org_id, title, body_text, storage_path, is_active, source_kind, visibility, citizen_use, internal_use, area_id, share_with_area_ids, valid_until",
+        "id, org_id, title, body_text, manual_text, extracted_text, storage_path, is_active, source_kind, visibility, citizen_use, internal_use, area_id, share_with_area_ids, valid_until",
       )
       .eq("id", documentId)
       .maybeSingle();
@@ -790,6 +790,8 @@ class SupabaseWorkerStore implements WorkerStore {
       orgId: data.org_id as string,
       title: data.title as string,
       bodyText: (data.body_text as string | null) ?? null,
+      manualText: (data.manual_text as string | null) ?? null,
+      extractedText: (data.extracted_text as string | null) ?? null,
       storagePath: (data.storage_path as string | null) ?? null,
       isActive: Boolean(data.is_active),
       sourceKind: (data.source_kind as string | null) ?? null,
@@ -800,6 +802,75 @@ class SupabaseWorkerStore implements WorkerStore {
       shareWithAreaIds: (data.share_with_area_ids as string[] | null) ?? [],
       validUntil: (data.valid_until as string | null) ?? null,
     };
+  }
+
+  async searchCitizenCards(orgId: string, query: string, limit = 5): Promise<KnowledgeHitRow[]> {
+    const { data, error } = await this.client.rpc("search_published_citizen_cards", {
+      p_org_id: orgId,
+      p_query: query,
+      p_limit: limit,
+    });
+    if (error || !data) return [];
+    return (data as Array<Record<string, unknown>>).map((row) => ({
+      chunkId: row.result_card_id as string,
+      documentId: (row.result_document_id as string) ?? (row.result_card_id as string),
+      title: row.result_title as string,
+      content: row.result_content as string,
+      score: Number(row.result_score ?? 0),
+      visibility: (row.result_visibility as KnowledgeHitRow["visibility"]) ?? "public_guidance",
+      citizenUse: (row.result_citizen_use as KnowledgeHitRow["citizenUse"]) ?? "cite_title",
+      storagePath: (row.result_storage_path as string | null) ?? null,
+      isActive: true,
+    }));
+  }
+
+  async searchOperatorCards(
+    orgId: string,
+    query: string,
+    limit = 5,
+    options?: import("./store.js").KnowledgeSearchOptions,
+  ): Promise<KnowledgeHitRow[]> {
+    const { data, error } = await this.client.rpc("search_operator_knowledge_cards", {
+      p_org_id: orgId,
+      p_query: query,
+      p_limit: limit,
+      p_actor_area_ids: options?.actorAreaIds ?? [],
+      p_actor_is_admin: Boolean(options?.actorIsAdmin),
+    });
+    if (error || !data) return [];
+    return (data as Array<Record<string, unknown>>).map((row) => ({
+      chunkId: row.result_card_id as string,
+      documentId: (row.result_document_id as string) ?? (row.result_card_id as string),
+      title: row.result_title as string,
+      content: row.result_content as string,
+      score: Number(row.result_score ?? 0),
+      visibility: (row.result_visibility as KnowledgeHitRow["visibility"]) ?? "public_guidance",
+      citizenUse: (row.result_citizen_use as KnowledgeHitRow["citizenUse"]) ?? "cite_title",
+      internalUse: (row.result_internal_use as KnowledgeHitRow["internalUse"]) ?? "cite",
+      areaId: (row.result_area_id as string | null) ?? null,
+      shareWithAreaIds: (row.result_share_with_area_ids as string[] | null) ?? [],
+      storagePath: (row.result_storage_path as string | null) ?? null,
+      isActive: true,
+    }));
+  }
+
+  async setKnowledgeExtraction(
+    documentId: string,
+    extractedText: string | null,
+    pages: Array<{ page: number; text: string }>,
+    status: string,
+    error: string | null,
+    extractor: string | null,
+  ): Promise<void> {
+    const { error: rpcError } = await this.client.rpc("set_knowledge_extraction", {
+      p_document_id: documentId,
+      p_extracted_text: extractedText,
+      p_extracted_pages: pages,
+      p_status: status,
+      p_error: error,
+      p_extractor: extractor,
+    });
+    if (rpcError) throw rpcError;
   }
 
   async replaceKnowledgeChunks(

@@ -61,13 +61,22 @@ export async function handleAssistantAsk(
     }
   }
 
-  const retrieved = await ctx.store.searchKnowledge(payload.orgId, payload.question, 5, {
-    audience: "operator",
-    actorAreaIds: payload.actorAreaIds,
-    actorIsAdmin: payload.actorIsAdmin,
-    queryEmbedding,
-  });
-  const hits = filterHitsForAudience(retrieved, {
+  const cardHits = ctx.store.searchOperatorCards
+    ? await ctx.store.searchOperatorCards(payload.orgId, payload.question, 5, {
+        audience: "operator",
+        actorAreaIds: payload.actorAreaIds,
+        actorIsAdmin: payload.actorIsAdmin,
+      })
+    : [];
+  const retrieved = ctx.store.searchKnowledge
+    ? await ctx.store.searchKnowledge(payload.orgId, payload.question, 5, {
+        audience: "operator",
+        actorAreaIds: payload.actorAreaIds,
+        actorIsAdmin: payload.actorIsAdmin,
+        queryEmbedding,
+      })
+    : [];
+  const hits = filterHitsForAudience([...cardHits, ...retrieved], {
     audience: "operator",
     actorAreaIds: payload.actorAreaIds,
     actorIsAdmin: payload.actorIsAdmin,

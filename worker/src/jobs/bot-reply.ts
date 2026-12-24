@@ -76,13 +76,8 @@ export async function handleBotReply(rawPayload: unknown, ctx: JobContext): Prom
     }
   }
   const retrieved =
-    query && store.searchKnowledge
-      ? await store.searchKnowledge(payload.orgId, query, 5, {
-          audience: "citizen",
-          actorAreaIds: [],
-          actorIsAdmin: false,
-          queryEmbedding,
-        })
+    query && store.searchCitizenCards
+      ? await store.searchCitizenCards(payload.orgId, query, 5)
       : [];
   const hits = filterHitsForAudience(retrieved, {
     audience: "citizen",

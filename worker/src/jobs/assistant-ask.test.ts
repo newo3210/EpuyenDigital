@@ -72,6 +72,34 @@ describe("handleAssistantAsk", () => {
     expect(result.proposedAttachDocumentIds).toEqual([]);
   });
 
+  it("may draft from a published operational card", async () => {
+    const store = new MemoryWorkerStore();
+    store.operatorCards.push({
+      chunkId: crypto.randomUUID(),
+      documentId: crypto.randomUUID(),
+      title: "Inspeccion",
+      content: "inspeccion edilicia requiere acta firmada.",
+      score: 0.91,
+      visibility: "internal",
+      citizenUse: "none",
+      internalUse: "cite",
+      areaId: "11111111-1111-4111-8111-111111111111",
+      isActive: true,
+    });
+    const result = await handleAssistantAsk(
+      {
+        type: "assistant_ask",
+        orgId: store.line.orgId,
+        actorUserId: crypto.randomUUID(),
+        question: "inspeccion edilicia",
+        actorAreaIds: ["11111111-1111-4111-8111-111111111111"],
+        actorIsAdmin: false,
+      },
+      ctx(store),
+    );
+    expect(result.answerText).toContain("acta firmada");
+  });
+
   it("does not draft again when the panel already recorded the run", async () => {
     const store = new MemoryWorkerStore();
     const result = await handleAssistantAsk(
