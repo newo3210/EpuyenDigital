@@ -46,4 +46,4 @@ Out of this change: mass scanning, archive OCR, faithful digital-copy certificat
 - **Worker:** replace `extractKnowledgeBody` PDF handling; keep `index_document`; citizen `bot_reply` retrieves published cards; isolate ingest before scaling volume if attention latency suffers.
 - **Web:** extend `/settings/knowledge` so staff can review extracted text beside the original, consult a catalogued document without a card, write or correct cards, and publish.
 - **Docs after apply:** `ARCHITECTURE_SDD.md`, `STUDENT_DECISION_LOG.md`, `docs/data-model.md`, `docs/flows.md`.
-- **Apply gate:** the plan was approved on 2026-12-22. Implementation still requires a second human OK before apply. Archive still requires a later human OK.
+- **Apply gate:** the plan was approved on 2026-12-22. The second human OK to apply was given on 2026-12-24. Archive still requires a later human OK.

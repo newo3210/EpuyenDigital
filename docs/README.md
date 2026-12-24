@@ -10,9 +10,9 @@ Panel de mensajería WhatsApp (Evolution API) con chatbot LLM, cola de triage, b
 | [data-model.md](data-model.md) | Tablas, columnas clave, enums, reglas de acceso (RLS) y funciones SQL |
 | [flows.md](flows.md) | Mensaje entrante, decisión del bot, estados de conversación, delegación, tareas, contactos externos, registro progresivo |
 | [reuse-from-seguros.md](reuse-from-seguros.md) | Qué se porta del CRM de seguros, desde qué archivo, en qué fase y con qué corrección |
-| [proposals/decision-acta-knowledge-v1.md](proposals/decision-acta-knowledge-v1.md) | Acta con D1–D4 firmadas, techo de visión aceptado y plan aprobado. Apply sigue prohibido hasta un segundo OK |
+| [proposals/decision-acta-knowledge-v1.md](proposals/decision-acta-knowledge-v1.md) | Acta con D1–D4 firmadas, techo de visión aceptado y plan aprobado. Segundo OK de apply: 2026-12-24. Archive pendiente |
 | [proposals/municipal-information-vision.md](proposals/municipal-information-vision.md) | Techo de programa aceptado: archivo, conocimiento y atención. No es un change OpenSpec activo |
-| [proposals/institutional-knowledge-cards.md](proposals/institutional-knowledge-cards.md) | Borrador fuente del change `openspec/changes/institutional-knowledge-cards/`. Plan aprobado. Apply prohibido hasta un segundo OK |
+| [proposals/institutional-knowledge-cards.md](proposals/institutional-knowledge-cards.md) | Borrador fuente del change `openspec/changes/institutional-knowledge-cards/`. Plan aprobado. Apply en curso tras el segundo OK del 2026-12-24 |
 
 ## Estándares y proceso (SDD / OpenSpec)
 

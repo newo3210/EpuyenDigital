@@ -4,8 +4,20 @@
 > **Ubicación:** raíz del repo `STUDENT_DECISION_LOG.md`.
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
-**Última actualización:** 2026-12-02  
-**Change relacionado:** `openspec/changes/archive/2026-12-02-audience-aware-knowledge-policy`
+**Última actualización:** 2026-12-24  
+**Change relacionado:** `openspec/changes/institutional-knowledge-cards` (apply en curso; archive pendiente de OK humano)
+
+## Fichas institucionales (2026-12-24)
+
+El archivo original se conserva. El texto extraído y la transcripción manual son fuentes aparte: pegar un texto al lado de un PDF no reemplaza el archivo. La extracción usa Poppler `pdftotext -layout`, elegido en el benchmark D4 con ordenanzas y resoluciones reales. Si el PDF no tiene capa de texto, o si falta el extractor, el sistema falla cerrado y deja el original.
+
+El personal puede abrir un documento del catálogo y leer el original junto al texto extraído sin crear una ficha. `index_status` sigue siendo solo el estado de procesamiento (`pending`, `indexing`, `ready`, `failed`). Publicar es otra escalera: `draft`, `in_review`, `observed`, `published`, `expired`, `archived`.
+
+Publica un admin, o el referente del área dueña. Operadores y soporte no publican. El WhatsApp del vecino responde solo con fichas publicadas, vigentes y de audiencia ciudadana, y solo si el documento citado es orientación pública. Si no hay ficha, aclara o deriva. No vuelve a buscar fragmentos. El asistente interno sí puede usar fichas operativas y fragmentos permitidos.
+
+El escaneo masivo, el OCR de archivo y la copia digital fiel quedan en otra línea. Esta evolución extrae lo que hace falta para consultar y armar fichas. Si el ingreso de documentos afecta la latencia de atención, se aísla el proceso antes de subir el volumen. El worker registra la duración de cada indexación.
+
+---
 
 ## Audiencia del conocimiento (2026-12-02)
 

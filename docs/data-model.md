@@ -1,6 +1,6 @@
 # Modelo de datos — Mesa de Entrada Digital Epuyén
 
-> Estado: diseño inicial (2026-09-30), actualizado 2026-11-08 con `mesa-entrada-inbox` (migración `supabase/migrations/20261107120000_mesa_entrada_inbox.sql`) además de channel core, foundation y areas. Nombres técnicos en inglés; comentarios en español.
+> Estado: diseño inicial (2026-09-30), actualizado 2026-12-24 con `institutional-knowledge-cards` (migración `supabase/migrations/20261224120000_institutional_knowledge_cards.sql`) además de channel core, foundation, areas e inbox. Nombres técnicos en inglés; comentarios en español.
 > Convenciones: toda tabla de negocio tiene `id uuid pk`, `org_id uuid not null`, `created_at`, `updated_at` (trigger). RLS habilitado en todas.
 > Marcas: **[implementado]** existe en la base; **[pendiente]** columna diseñada que todavía no se creó; el resto es diseño.
 
@@ -26,6 +26,9 @@ erDiagram
   tasks ||--o{ notes : anota
   citizens ||--o{ notes : anota
   knowledge_documents ||--o{ knowledge_chunks : trocea
+  knowledge_documents ||--o{ knowledge_card_sources : cita
+  knowledge_cards ||--o{ knowledge_card_sources : se_apoya
+  knowledge_cards ||--o{ knowledge_card_history : registra
   conversations ||--o{ bot_runs : decide
 ```
 
@@ -171,11 +174,20 @@ Las transiciones (`create_task`, `claim_task`, `delegate_task`, `accept_task`, `
 
 ## 7. Bot y conocimiento
 
-### `knowledge_documents` [implementado — audience-aware]
-`title`, `source_kind (pdf|text|faq|url)`, `storage_path`, `area_id null` (null = catálogo de toda la organización), `is_active`, `valid_until null`, `indexed_at`, `index_status`, `visibility (public_guidance|internal|restricted)`, `citizen_use (none|summarize_only|cite_title|attach)`, `internal_use (summarize|cite|attach|share_cross_area)`, `share_with_area_ids uuid[]`. Check: `citizen_use=attach` solo con `visibility=public_guidance`. Escritura por RPC para admin y referente de área.
+### `knowledge_documents` [implementado — institutional-knowledge-cards]
+`title`, `source_kind (pdf|text|faq|url)`, `storage_path`, `body_text` (solo documentos sin archivo), `extracted_text`, `extracted_pages jsonb`, `manual_text`, `extraction_status (pending|ready|failed)`, `extraction_error`, `extractor`, `area_id null` (null = catálogo de toda la organización), `is_active`, `valid_until null`, `indexed_at`, `index_status` (solo procesamiento: pending|indexing|ready|failed), `visibility (public_guidance|internal|restricted)`, `citizen_use (none|summarize_only|cite_title|attach)`, `internal_use (summarize|cite|attach|share_cross_area)`, `share_with_area_ids uuid[]`. Check: `citizen_use=attach` solo con `visibility=public_guidance`. Un texto pegado junto a un archivo se guarda en `manual_text` y no pisa el original. Escritura por RPC para admin y referente de área.
 
 ### `knowledge_chunks` [implementado — audience-aware]
-`document_id`, `chunk_index`, `content`, `embedding vector(1536)`, `metadata jsonb`. `search_knowledge_chunks` prefiere coseno cuando hay embedding y, si no, trigram. Siempre aplica la audiencia. El ciudadano no recibe documentos internos ni restringidos.
+`document_id`, `chunk_index`, `content`, `embedding vector(1536)`, `metadata jsonb`. `search_knowledge_chunks` prefiere coseno cuando hay embedding y, si no, trigram. Siempre aplica la audiencia. El asistente interno puede usar fragmentos permitidos. El WhatsApp ciudadano ya no busca fragmentos.
+
+### `knowledge_cards` [implementado — institutional-knowledge-cards]
+`area_id`, `title`, `topic`, `audience (citizen|operator)`, `summary`, `structured jsonb`, `valid_until`, `status (draft|in_review|observed|published|expired|archived)`, `validated_by`, `validated_at`. Las transiciones corren en SQL con estado esperado, `FOR UPDATE` e historial. Publica admin o el referente del área dueña.
+
+### `knowledge_card_sources` [implementado — institutional-knowledge-cards]
+`card_id`, `document_id`, `page`, `section`. Una ficha cita al menos un documento del catálogo.
+
+### `knowledge_card_history` [implementado — institutional-knowledge-cards]
+`card_id`, `from_status`, `to_status`, `actor_user_id`, `note`. Solo inserción.
 
 ### `knowledge_links` [implementado — audience-aware]
 Vínculo de un documento compartible con `note_id` y/o `task_id`. No genera un envío de WhatsApp.
@@ -259,3 +271,4 @@ Todas `security invoker` (salvo sellado), filtran por `current_org_id()`, toman 
 - Tareas: `create_task`, `claim_task`, `delegate_task`, `accept_task`, `reject_task`, `start_task`, `complete_task(outcome)`, `cancel_task(reason, text)`, `reopen_task`, `abandon_stale_tasks()` (pg_cron).
 - Pobladores (`SECURITY DEFINER`): `update_citizen_profile`, `register_citizen`, `search_citizens`, `merge_citizens(keep, drop, note)`, `list_citizen_timeline`. El trigger `citizens_guard_manual_fields` restaura una columna `manual` salvo cuando la sesión trae `app.citizen_field_write = operator`. La unificación no usa esa bandera: el motivo queda en `merge_note`.
 - Auditoría: `seal_audit_note(correlation_id, ...)` (security definer, solo service role).
+- Conocimiento: `upsert_knowledge_document`, `set_knowledge_extraction` (service role), `get_knowledge_document`, `save_knowledge_manual_text`, `upsert_knowledge_card`, `set_knowledge_card_status`, `publish_knowledge_card`, `search_published_citizen_cards` (service role), `operator_search_knowledge_cards`.

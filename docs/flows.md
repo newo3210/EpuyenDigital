@@ -51,7 +51,7 @@ flowchart TD
   g4 -- si --> ooh[Mensaje de horarios + handoff out_of_hours]
   g4 -- no --> g5{Pide hablar con una persona o tema sensible?}
   g5 -- si --> ho[Handoff con motivo]
-  g5 -- no --> rag[RAG con audience=citizen: solo public_guidance]
+  g5 -- no --> rag[RAG con audience=citizen: solo fichas publicadas]
   rag --> g6{Confianza suficiente?}
   g6 -- si --> ans[Responder citando fuente + envio de archivo si corresponde]
   g6 -- no --> g7{Se puede aclarar con una pregunta?}
@@ -64,9 +64,11 @@ Siempre, en paralelo a la respuesta:
 - **Clasificación**: `topic`, `urgency`, `suggested_area_id` en `bot_runs` y en la conversación.
 - **Extracción de datos**: si detecta nombre/DNI/domicilio, pregunta "¿Confirmás que tu DNI es 12.345.678?" y recién con el "sí" llama a `upsert_citizen_field(..., source = 'bot')`.
 - **Registro**: toda decisión ciudadana queda en `bot_runs` con `audience=citizen` (fuentes solo públicas, confianza, motivo) y el hilo la muestra con `list_bot_runs`. El borrador del asistente no se lee con `SELECT` de la tabla.
-- **Borrador**: si `LLM_CHAT_BASE_URL` y `LLM_CHAT_API_KEY` están definidos, el texto sale del modelo con español institucional. Si no, se usa el fragmento recuperado.
+- **Recuperación ciudadana**: `search_published_citizen_cards` exige ficha `published`, vigente, audiencia `citizen`, y documento `public_guidance` con `citizen_use` distinto de `none`. No hay fallback a `search_knowledge_chunks`. Sin ficha, el bot aclara o deriva.
+- **Borrador**: si `LLM_CHAT_BASE_URL` y `LLM_CHAT_API_KEY` están definidos, el texto sale del modelo con español institucional. Si no, se usa el texto de la ficha recuperada.
 - **Adjunto**: solo si el documento está vigente, es `public_guidance` y `citizen_use=attach`. Un archivo interno no llama a Evolution.
-- **Asistente interno** (`/assistant`): `audience=operator`, puede proponer archivos compartibles y vincularlos a una nota o tarea. No envía WhatsApp y no reanuda un hilo pausado.
+- **Asistente interno** (`/assistant`): `audience=operator`, puede usar fichas publicadas permitidas y fragmentos del corpus, proponer archivos compartibles y vincularlos a una nota o tarea. No envía WhatsApp y no reanuda un hilo pausado.
+- **Catálogo**: `/settings/knowledge/[documentId]` muestra el original y el texto extraído aunque no exista ficha. `index_status=ready` no publica una ficha.
 
 Handoff: el acuse al vecino ("Tu consulta fue derivada a [Área]. Te responde una persona a la brevedad.") se envía **una sola vez** por episodio de cola, no en cada mensaje (bug del CRM).
 
