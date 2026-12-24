@@ -5,7 +5,11 @@
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
 **Última actualización:** 2026-12-24  
-**Change relacionado:** `openspec/changes/institutional-knowledge-cards` (apply en curso; archive pendiente de OK humano)
+**Change relacionado:** `openspec/changes/pdf-extraction-pipeline` (sobre `institutional-knowledge-cards`; archive pendiente de OK humano)
+
+## Extracción por página (2026-12-24)
+
+Poppler `pdftotext -layout` sigue siendo el extractor. Cada página del PDF queda en `extracted_pages`, también cuando no tiene texto. Un archivo mixto puede quedar `ready` si alguna página se puede revisar; la página vacía se muestra en la consulta para que el personal la compare con el original. Si ninguna página tiene texto, la extracción falla cerrado y no se inventa contenido. `extraction_status=ready` no publica una ficha. El OCR de archivo sigue fuera de este cambio.
 
 ## Fichas institucionales (2026-12-24)
 

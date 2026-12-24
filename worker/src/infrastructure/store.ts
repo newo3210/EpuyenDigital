@@ -80,6 +80,8 @@ export type KnowledgeDocumentRow = {
   bodyText: string | null;
   manualText?: string | null;
   extractedText?: string | null;
+  extractedPages?: Array<{ page: number; text: string }>;
+  extractionStatus?: string | null;
   storagePath: string | null;
   isActive: boolean;
   sourceKind?: string | null;

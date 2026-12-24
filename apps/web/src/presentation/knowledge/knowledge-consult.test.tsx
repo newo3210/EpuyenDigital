@@ -71,4 +71,24 @@ describe('KnowledgeConsult', () => {
     expect(screen.queryByRole('button', { name: esAR.knowledge.publishCard })).not.toBeInTheDocument();
     expect(screen.getByText(new RegExp(esAR.knowledge.cardStatuses.in_review))).toBeInTheDocument();
   });
+
+  it('shows a page that has no reviewable extracted text', () => {
+    render(
+      <KnowledgeConsult
+        document={{
+          ...document,
+          extractedPages: [
+            { page: 1, text: 'ARTICULO 1' },
+            { page: 2, text: '' },
+          ],
+        }}
+        cards={[]}
+        originalUrl="https://example.test/original.pdf"
+        actorRole="operator"
+        leadAreaIds={[]}
+      />,
+    );
+    expect(screen.getByText(`${esAR.knowledge.pageLabel} 2`)).toBeInTheDocument();
+    expect(screen.getByText(esAR.knowledge.emptyPage)).toBeInTheDocument();
+  });
 });

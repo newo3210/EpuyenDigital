@@ -5,7 +5,7 @@
 > Updated on every OpenSpec change that alters flow, schemas, routes, or models.
 
 **Last updated:** 2026-12-24  
-**Related OpenSpec change:** `openspec/changes/institutional-knowledge-cards/` (apply in progress; archive pending human OK)
+**Related OpenSpec change:** `openspec/changes/pdf-extraction-pipeline/` (stacked on `institutional-knowledge-cards`; archive pending human OK)
 
 ---
 
@@ -70,12 +70,13 @@ Admin or area lead → /settings/knowledge
   → invalid citizen attach on internal/restricted is rejected
   → job index_document reads bucket knowledge-docs (not animal-media)
      → pdftotext -layout on the original PDF; fail closed with PDF_TEXT_UNAVAILABLE or EXTRACTOR_UNAVAILABLE
+     → persist every page in extracted_pages, including pages with empty text
      → persist extracted_text / extracted_pages separately from manual_text
      → chunk extracted text first, then a separate manual transcription
      → embed when the vector is 1536
      → on embedding failure or another dimension: store text chunks, index_status ready, index_error notes the reason
      → replace_knowledge_chunks
-  → /settings/knowledge/[documentId] consults original + extracted text with no card required
+  → /settings/knowledge/[documentId] consults original + extracted text with no card required; empty pages stay listed
   → cards stay draft until SQL review/publish; admin publishes any card; owning area lead publishes only led areas
 
 Citizen WhatsApp → bot_reply audience=citizen
@@ -176,7 +177,7 @@ Encryption: AES-256-GCM via `CREDENTIALS_ENCRYPTION_KEY` (no service-role fallba
 - Pet vision stays in the worker.
 - Knowledge chat and embeddings are OpenAI-compatible HTTP clients (`LLM_CHAT_*`, `LLM_EMBEDDING_*`). LM Studio example: `http://<tailscale-host>:1234/v1`.
 - The model is not the ACL. SQL filters cards and chunks before the prompt. Citizen WhatsApp is cards-only. Citizen prompts use institutional Argentine Spanish and must not invent policy.
-- PDF extraction requires Poppler `pdftotext` on the worker host. Missing extractor or missing text layer fails closed and keeps the original file.
+- PDF extraction requires Poppler `pdftotext` on the worker host. Missing extractor or a document with no text on any page fails closed and keeps the original file. A mixed PDF stays extractable when at least one page has text; blank pages remain in `extracted_pages`.
 - Embeddings are `vector(1536)`. A different dimension or a failed embedding call still indexes the text and records the reason. Chat calls default to plain text and parse JSON from the message content so LM Studio is not required to accept `json_object`.
 - `knowledge_chunks` has no authenticated `SELECT`. `knowledge_documents` SELECT follows the operator audience predicate. Catalog list and search stay on SECURITY DEFINER RPCs.
 - `bot_runs` has no authenticated `SELECT`. `list_bot_runs` returns citizen runs for the thread. `list_operator_assistant_runs` returns operator drafts to the asking actor, and to admin and support. Another operator who can open the conversation does not receive those drafts.
@@ -215,3 +216,4 @@ Panel media upload (WA-08), `send_mode` settings screen (WA-11), Meta Cloud API,
 | 2026-12-02 | Audience-aware catalog, citizen vs operator retrieval, assistant panel, embeddings | `audience-aware-knowledge-policy` |
 | 2026-12-02 | Revoke direct chunk SELECT, knowledge-docs reads, citizen attach from the document row | `audience-aware-knowledge-policy` |
 | 2026-12-24 | Institutional cards, source separation, pdftotext extraction, citizen cards-only retrieval | `institutional-knowledge-cards` |
+| 2026-12-24 | Page-complete PDF extraction; empty pages stay visible; OCR still out of scope | `pdf-extraction-pipeline` |

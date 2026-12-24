@@ -74,13 +74,18 @@ export function KnowledgeConsult({ document, cards, originalUrl, actorRole, lead
         </div>
         <div className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{copy.extractedTitle}</h2>
+          {/* Extracted pages - show layout text, including pages with no reviewable text. */}
           {document.extractedPages.length > 0 ? (
             document.extractedPages.map((page) => (
               <article key={page.page} className="rounded border border-line p-3">
                 <p className="text-xs text-muted">
                   {copy.pageLabel} {page.page}
                 </p>
-                <pre className="mt-2 whitespace-pre-wrap text-sm">{page.text}</pre>
+                {page.text.trim() ? (
+                  <pre className="mt-2 whitespace-pre-wrap text-sm">{page.text}</pre>
+                ) : (
+                  <p className="mt-2 text-sm text-muted">{copy.emptyPage}</p>
+                )}
               </article>
             ))
           ) : (

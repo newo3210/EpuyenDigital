@@ -4,7 +4,7 @@ import { MemoryWorkerStore } from "../infrastructure/memory-store.js";
 import { MemoryVisionClient } from "../infrastructure/llm/vision-client.js";
 import { MemoryEvolutionClient } from "../infrastructure/evolution/client.js";
 import type { EmbeddingClient } from "../infrastructure/llm/embedding-client.js";
-import { buildMinimalPdf } from "../infrastructure/llm/minimal-pdf.js";
+import { buildMinimalPdf, buildMinimalPdfPages } from "../infrastructure/llm/minimal-pdf.js";
 import { handleIndexDocument } from "./index-document.js";
 import type { JobContext } from "./types.js";
 
@@ -201,5 +201,33 @@ describe("handleIndexDocument", () => {
     expect(store.knowledgeDocs.get(documentId)?.indexStatus).toBe("failed");
     expect(store.knowledgeDocs.get(documentId)?.storagePath).toBe(storagePath);
     expect(store.knowledgeHits.some((hit) => hit.content.includes("Pegado"))).toBe(false);
+  });
+
+  it("keeps a blank page when a mixed PDF still has reviewable text", async () => {
+    const store = new MemoryWorkerStore();
+    const documentId = crypto.randomUUID();
+    const storagePath = `${store.line.orgId}/mixto.pdf`;
+    store.knowledgeDocs.set(documentId, {
+      id: documentId,
+      orgId: store.line.orgId,
+      title: "Mixto",
+      bodyText: null,
+      storagePath,
+      isActive: true,
+      sourceKind: "pdf",
+    });
+    store.storage.set(`${KNOWLEDGE_DOCS_BUCKET}::${storagePath}`, {
+      bytes: buildMinimalPdfPages(["Horario de Rentas", ""]),
+      mime: "application/pdf",
+    });
+    await handleIndexDocument(
+      { type: "index_document", documentId, orgId: store.line.orgId },
+      ctx(store, null),
+    );
+    expect(store.knowledgeDocs.get(documentId)?.extractionStatus).toBe("ready");
+    expect(store.knowledgeDocs.get(documentId)?.extractedPages).toEqual([
+      { page: 1, text: expect.stringContaining("Horario de Rentas") },
+      { page: 2, text: "" },
+    ]);
   });
 });

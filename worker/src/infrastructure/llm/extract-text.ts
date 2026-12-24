@@ -73,13 +73,16 @@ function runPdftotext(filePath: string): Promise<string> {
   });
 }
 
-// Page split - pdftotext writes a form feed after each page.
+// Page split - pdftotext writes a form feed after each page. Empty pages stay visible.
 export function splitPdfPages(text: string): ExtractedPage[] {
   const rawPages = text.split("\f");
-  const pages = rawPages
-    .map((page, index) => ({ page: index + 1, text: page.replace(/\s+$/g, "") }))
-    .filter((page, index, all) => page.text.trim().length > 0 || index < all.length - 1);
-  return pages.filter((page) => page.text.trim().length > 0);
+  if (rawPages.length > 0 && rawPages[rawPages.length - 1] === "") {
+    rawPages.pop();
+  }
+  return rawPages.map((page, index) => ({
+    page: index + 1,
+    text: page.replace(/\s+$/g, ""),
+  }));
 }
 
 // extractKnowledgeBody - original file wins. Manual or pasted text never replaces a stored PDF.
