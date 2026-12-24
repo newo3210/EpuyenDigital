@@ -11,4 +11,5 @@ export * from './outbound.js';
 export * from './registration-session.js';
 export * from './vision-traits.js';
 export * from './knowledge-policy.js';
+export * from './knowledge-cards.js';
 export type { Database, Json } from './database.types.js';
