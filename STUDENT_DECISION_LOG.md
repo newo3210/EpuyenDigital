@@ -5,7 +5,17 @@
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
 **Última actualización:** 2026-12-24  
-**Change relacionado:** `openspec/changes/pdf-extraction-pipeline` (sobre `institutional-knowledge-cards`; archive pendiente de OK humano)
+**Change relacionado:** `openspec/changes/prod-schema-bridge` (puesta al día del esquema de producción). Los changes de conocimiento siguen sin archivar hasta el OK humano.
+
+## Puente de esquema a producción (2026-12-24)
+
+La base de producción se había quedado en el esquema de Inspectoría. `main` siguió con otra cadena de migraciones: la tabla `areas` de producción exige `slug` y no tiene `is_default`, así que la migración de áreas de `main` no podía crear el índice del área por defecto.
+
+El puente no borra filas. Agrega las columnas que faltan, deja Inspectoría con su mismo id y crea Mesa de Entrada como área por defecto. Los mensajes, ciudadanos, animales y jobs siguen. El estado de la línea pasa de `active` a `disconnected`, que es el vocabulario de la migración del canal. El panel que está publicado mira `connection_state`.
+
+No se volvieron a meter en `main` los siete archivos de Inspectoría: esos archivos obligan `username` en `profiles`, y los tests actuales insertan perfiles sin ese dato. El historial de producción ahora coincide con los archivos de `main`. Las columnas y funciones de Inspectoría siguen en la base.
+
+Esto actualiza el esquema. No publica la app de `main`. El deploy de Vercel sigue fallando por `@types/node`, y el worker publicado todavía llama a `complete_animal_registration` con `p_area_id`.
 
 ## Extracción por página (2026-12-24)
 

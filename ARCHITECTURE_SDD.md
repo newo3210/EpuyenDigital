@@ -5,7 +5,7 @@
 > Updated on every OpenSpec change that alters flow, schemas, routes, or models.
 
 **Last updated:** 2026-12-24  
-**Related OpenSpec change:** `openspec/changes/pdf-extraction-pipeline/` (stacked on `institutional-knowledge-cards`; archive pending human OK)
+**Related OpenSpec change:** `openspec/changes/prod-schema-bridge/` (production catch-up). Prior knowledge changes `pdf-extraction-pipeline` and `institutional-knowledge-cards` remain unarchived pending human OK.
 
 ---
 
@@ -152,6 +152,8 @@ Admin → /settings/lines → create/update (RLS) + upsert ciphertext secrets (s
 | POST | `/api/errors/report` | session |
 
 ## 5. Data schemas & models
+
+Production catch-up (`20261105120000_prod_inspectoria_schema_bridge.sql`): the live database had the Inspectoría `areas` shape (`slug`, no `is_default`) and migration history that `main` no longer contains. The bridge adds `is_default` and SLA columns, makes `slug` optional, restores nullable `whatsapp_line_secrets.webhook_secret`, drops the Inspectoría `jobs_job_type_check`, and inserts Mesa de Entrada as the default area without changing the Inspectoría id. Inspectoría-only columns and `complete_animal_registration` with `p_area_id` stay. After the pending `main` migrations, `schema_migrations` matches the `main` files. The seven historical Inspectoría versions are no longer listed; the objects they created remain.
 
 Migration `20261107010000_whatsapp_channel_core.sql`:
 
