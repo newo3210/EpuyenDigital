@@ -1,0 +1,12 @@
+change: prod-channel-cutover
+status: proposed
+created: 2026-12-25
+roadmap_phase: "2"
+requirements: [WA-01, WA-02, WA-03, INSP-PET-04, OPS-05]
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  specs: specs/
