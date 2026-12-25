@@ -196,6 +196,7 @@ Encryption: AES-256-GCM via `CREDENTIALS_ENCRYPTION_KEY` (no service-role fallba
 - The shared barrel stays free of `node:crypto`. Server code imports credential helpers from `@epuyen/shared/credentials`.
 - The error digest reference uses Web Crypto and keeps the same letters-only SHA-256 prefix.
 - The panel install must leave `typescript`, `@types/node`, React types, `vitest`, and `@vitejs/plugin-react` available, including when npm scopes the install to `apps/web`.
+- `next build` requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the Vercel environment that is building, including Preview.
 
 ## 9. Local environment
 

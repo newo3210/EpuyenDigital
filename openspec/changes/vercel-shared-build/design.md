@@ -45,4 +45,4 @@ After the shared package compiles, current `main` fails `next build` with `Unhan
 ## Risks
 
 - If Vercel ignores both `vercel.json` files and keeps a dashboard install command of `npm ci` inside `apps/web`, the workspace package declarations still have to make the compile succeed. Verification covers that install shape.
-- Preview environment variables are separate from this compile fix. A later missing-env failure is outside this change.
+- Preview builds also need the public Supabase variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Those names are project configuration, not repository files.

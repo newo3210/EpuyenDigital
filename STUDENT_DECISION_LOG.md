@@ -15,6 +15,8 @@ Después de ese paso, `next build` todavía fallaba. Los componentes de cliente 
 
 `next build` también typechequea `vitest.config.ts` y los tests, así que el install del panel tiene que dejar `vitest` y `@vitejs/plugin-react`. Dos links del catálogo pasaron a `next/link` porque el lint del build los rechazaba.
 
+El preview de Vercel también necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Esas dos variables públicas quedaron disponibles en Preview, reutilizando los valores de Production. La clave de service role y `AUTH_ORG_SLUG` siguen solo en Production.
+
 Esto no publica el panel ni cambia la base. El worker publicado sigue llamando a `complete_animal_registration` con `p_area_id`.
 
 ## Extracción por página (2026-12-24)
