@@ -24,7 +24,7 @@
 ## 4. Manual endpoint testing with curl (MANDATORY)
 
 - [x] 4.1 This change has no new HTTP endpoint. Verify the shared and web builds after a workspace install and a root install, and record the commands in `openspec/changes/vercel-shared-build/reports/2026-12-25-step-4-curl.md`
-- [ ] 4.2 Record the Vercel preview result for this branch when the build check finishes
+- [x] 4.2 Record the Vercel preview result for this branch when the build check finishes
 
 ## 5. E2E testing with Playwright (MANDATORY if applicable)
 
