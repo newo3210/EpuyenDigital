@@ -1,0 +1,12 @@
+change: prod-schema-bridge
+status: applying
+created: 2026-12-24
+roadmap_phase: "1"
+requirements: [FND-02, FND-06, OPS-schema]
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  specs: specs/

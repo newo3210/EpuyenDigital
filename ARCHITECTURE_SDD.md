@@ -5,7 +5,7 @@
 > Updated on every OpenSpec change that alters flow, schemas, routes, or models.
 
 **Last updated:** 2026-12-25  
-**Related OpenSpec change:** `openspec/changes/vercel-shared-build/` (panel compile on Vercel). Prior changes `pdf-extraction-pipeline` and `institutional-knowledge-cards` remain unarchived pending human OK.
+**Related OpenSpec change:** `openspec/changes/vercel-shared-build/` (panel compile on Vercel) and `openspec/changes/prod-schema-bridge/` (production catch-up). Prior knowledge changes `pdf-extraction-pipeline` and `institutional-knowledge-cards` remain unarchived pending human OK.
 
 ---
 
@@ -153,6 +153,8 @@ Admin → /settings/lines → create/update (RLS) + upsert ciphertext secrets (s
 
 ## 5. Data schemas & models
 
+Production catch-up (`20261105120000_prod_inspectoria_schema_bridge.sql`): the live database had the Inspectoría `areas` shape (`slug`, no `is_default`) and migration history that `main` no longer contains. The bridge adds `is_default` and SLA columns, makes `slug` optional, restores nullable `whatsapp_line_secrets.webhook_secret`, drops the Inspectoría `jobs_job_type_check`, and inserts Mesa de Entrada as the default area without changing the Inspectoría id. Inspectoría-only columns and `complete_animal_registration` with `p_area_id` stay. After the pending `main` migrations, `schema_migrations` matches the `main` files. The seven historical Inspectoría versions are no longer listed; the objects they created remain.
+
 Migration `20261107010000_whatsapp_channel_core.sql`:
 
 - `whatsapp_lines`: `default_area_id`, `last_status_at`, status ∈ `connected|disconnected|error`
@@ -225,4 +227,5 @@ Panel media upload (WA-08), `send_mode` settings screen (WA-11), Meta Cloud API,
 | 2026-12-02 | Revoke direct chunk SELECT, knowledge-docs reads, citizen attach from the document row | `audience-aware-knowledge-policy` |
 | 2026-12-24 | Institutional cards, source separation, pdftotext extraction, citizen cards-only retrieval | `institutional-knowledge-cards` |
 | 2026-12-24 | Page-complete PDF extraction; empty pages stay visible; OCR still out of scope | `pdf-extraction-pipeline` |
+| 2026-12-24 | Production Inspectoría schema bridged onto the main migration chain | `prod-schema-bridge` |
 | 2026-12-25 | Panel build installs Node types and keeps `node:crypto` out of client bundles | `vercel-shared-build` |
