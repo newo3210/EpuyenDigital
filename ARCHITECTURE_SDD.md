@@ -4,8 +4,8 @@
 > **Location:** repository root `ARCHITECTURE_SDD.md`.
 > Updated on every OpenSpec change that alters flow, schemas, routes, or models.
 
-**Last updated:** 2026-12-24  
-**Related OpenSpec change:** `openspec/changes/pdf-extraction-pipeline/` (stacked on `institutional-knowledge-cards`; archive pending human OK)
+**Last updated:** 2026-12-25  
+**Related OpenSpec change:** `openspec/changes/vercel-shared-build/` (panel compile on Vercel). Prior changes `pdf-extraction-pipeline` and `institutional-knowledge-cards` remain unarchived pending human OK.
 
 ---
 
@@ -190,17 +190,25 @@ Encryption: AES-256-GCM via `CREDENTIALS_ENCRYPTION_KEY` (no service-role fallba
 - Transition functions raise `P0001` with a hint code (`CLAIM_CONFLICT`, `NOT_OWNER`, `FORBIDDEN`, `NOTE_REQUIRED`, and the rest in the design).
 - Connection test: non-secret status detail only.
 
-## 8. Local environment
+## 8. Panel build
+
+- Vercel compiles `@epuyen/shared` with `tsc`, then `@epuyen/web` with `next build`.
+- The shared barrel stays free of `node:crypto`. Server code imports credential helpers from `@epuyen/shared/credentials`.
+- The error digest reference uses Web Crypto and keeps the same letters-only SHA-256 prefix.
+- The panel install must leave `typescript`, `@types/node`, React types, `vitest`, and `@vitejs/plugin-react` available, including when npm scopes the install to `apps/web`.
+- `next build` requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the Vercel environment that is building, including Preview.
+
+## 9. Local environment
 
 - `.env.example` documents Evolution URL/instance/key, webhook secret, `CREDENTIALS_ENCRYPTION_KEY`, `SEND_MODE=dry_run`.
 - Seed remains runnable in dry_run without live Evolution.
 - Agent/CI without Docker: Vitest + static SQL tests; live `db reset` / curl / E2E documented as gaps.
 
-## 9. Non-goals / out of scope (this change)
+## 10. Non-goals / out of scope (this change)
 
 Panel media upload (WA-08), `send_mode` settings screen (WA-11), Meta Cloud API, pet-area gating, bot-authored tasks, OPS dashboards. Realtime refreshes the router; it does not patch the client cache in place. Home coordinates edited on the ficha are `citizens.latitude` / `longitude`. Message pins stay on `messages`.
 
-## 10. Change log (architecture)
+## 11. Change log (architecture)
 
 | Date | Change | OpenSpec change |
 |---|---|---|
@@ -217,3 +225,4 @@ Panel media upload (WA-08), `send_mode` settings screen (WA-11), Meta Cloud API,
 | 2026-12-02 | Revoke direct chunk SELECT, knowledge-docs reads, citizen attach from the document row | `audience-aware-knowledge-policy` |
 | 2026-12-24 | Institutional cards, source separation, pdftotext extraction, citizen cards-only retrieval | `institutional-knowledge-cards` |
 | 2026-12-24 | Page-complete PDF extraction; empty pages stay visible; OCR still out of scope | `pdf-extraction-pipeline` |
+| 2026-12-25 | Panel build installs Node types and keeps `node:crypto` out of client bundles | `vercel-shared-build` |

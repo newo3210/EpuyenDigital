@@ -4,8 +4,20 @@
 > **Ubicación:** raíz del repo `STUDENT_DECISION_LOG.md`.
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
-**Última actualización:** 2026-12-24  
-**Change relacionado:** `openspec/changes/pdf-extraction-pipeline` (sobre `institutional-knowledge-cards`; archive pendiente de OK humano)
+**Última actualización:** 2026-12-25  
+**Change relacionado:** `openspec/changes/vercel-shared-build` (el build del panel en Vercel). Los changes anteriores siguen sin archivar hasta el OK humano.
+
+## Build del panel (2026-12-25)
+
+Vercel compilaba `@epuyen/shared` y fallaba porque no encontraba los tipos de Node. Un `npm ci` corrido dentro de `apps/web` instala el workspace web y deja afuera las devDependencies de la raíz, entre ellas `@types/node`. El mismo comando en la raíz sí las instala y el compilado de shared termina bien.
+
+Después de ese paso, `next build` todavía fallaba. Los componentes de cliente importan `@epuyen/shared`, y ese barrel exportaba el cifrado de credenciales, que usa `node:crypto`. El hook de errores también hasheaba el digest con `node:crypto`. El cifrado quedó en `@epuyen/shared/credentials`, solo para código de servidor. El digest de error usa Web Crypto y conserva el mismo prefijo de letras.
+
+`next build` también typechequea `vitest.config.ts` y los tests, así que el install del panel tiene que dejar `vitest` y `@vitejs/plugin-react`. Dos links del catálogo pasaron a `next/link` porque el lint del build los rechazaba.
+
+El preview de Vercel también necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Esas dos variables públicas quedaron disponibles en Preview, reutilizando los valores de Production. La clave de service role y `AUTH_ORG_SLUG` siguen solo en Production.
+
+Esto no publica el panel ni cambia la base. El worker publicado sigue llamando a `complete_animal_registration` con `p_area_id`.
 
 ## Extracción por página (2026-12-24)
 

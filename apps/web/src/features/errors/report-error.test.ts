@@ -158,7 +158,7 @@ describe('reportError - stored report', () => {
     expect(serialized).not.toContain('30123456');
     expect(serialized).not.toContain('2945123456');
     expect(serialized).not.toContain('token=abc');
-    expect(row?.details).toMatchObject({ url: VALID_BODY.url, digestRef: digestRef('12345') });
+    expect(row?.details).toMatchObject({ url: VALID_BODY.url, digestRef: await digestRef('12345') });
     expect(row?.details).not.toHaveProperty('digest');
     expect(row?.details).not.toHaveProperty('origin');
   });

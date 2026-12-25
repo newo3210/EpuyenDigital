@@ -5,7 +5,7 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
 
   const { toRequestErrorLog } = await import('@/features/errors/request-error');
-  const input = toRequestErrorLog(error, request, context);
+  const input = await toRequestErrorLog(error, request, context);
   if (!input) return;
 
   const { attachRequestOperator } = await import('@/features/errors/attach-operator');
