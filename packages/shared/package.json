@@ -10,6 +10,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./credentials": {
+      "types": "./dist/infrastructure/credentials.d.ts",
+      "import": "./dist/infrastructure/credentials.js",
+      "default": "./dist/infrastructure/credentials.js"
     }
   },
   "scripts": {
@@ -20,5 +25,9 @@
   },
   "dependencies": {
     "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.0",
+    "typescript": "5.9.3"
   }
 }

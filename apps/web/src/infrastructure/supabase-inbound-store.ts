@@ -1,12 +1,12 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
-  decryptSecret,
-  looksLikeCiphertext,
   shouldReopenConversation,
   type DeliveryAck,
   type EvolutionWebhook,
   type JobPayload,
 } from "@epuyen/shared";
+// Credential crypto - decrypt stored line secrets; this module stays on the server.
+import { decryptSecret, looksLikeCiphertext } from "@epuyen/shared/credentials";
 import type { InboundStore, LineContext, PersistResult } from "./inbound-repository";
 
 // Supabase inbound store - service-role persist, conversation upsert, job enqueue

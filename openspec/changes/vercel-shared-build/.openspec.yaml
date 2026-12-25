@@ -1,0 +1,12 @@
+change: vercel-shared-build
+status: applying
+created: 2026-12-25
+roadmap_phase: "7"
+requirements: [OPS-05]
+language: en
+docs_root: .
+canonical:
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  specs: specs/

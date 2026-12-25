@@ -1,5 +1,7 @@
 'use client';
 
+// Catalog navigation - client filters and document actions for the knowledge admin view.
+import Link from 'next/link';
 import { useActionState } from 'react';
 import {
   reindexKnowledgeDocumentAction,
@@ -127,9 +129,9 @@ export function KnowledgeAdmin({
             <button type="submit" className="rounded bg-brand-700 px-3 py-2 text-sm text-white">
               {copy.applyFilter}
             </button>
-            <a href="/settings/knowledge" className="rounded border border-line px-3 py-2 text-sm">
+            <Link href="/settings/knowledge" className="rounded border border-line px-3 py-2 text-sm">
               {copy.clearFilter}
-            </a>
+            </Link>
           </div>
         </form>
       </section>

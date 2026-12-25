@@ -25,6 +25,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@epuyen/shared/credentials": path.resolve(root, "../packages/shared/src/infrastructure/credentials.ts"),
       "@epuyen/shared": path.resolve(root, "../packages/shared/src/index.ts"),
     },
   },

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { encryptSecret } from '@epuyen/shared';
+import { encryptSecret } from '@epuyen/shared/credentials';
 import { z } from 'zod';
 
 // Fixed org / line ids - must match supabase/seed.sql so SQL + TS seeds coexist.

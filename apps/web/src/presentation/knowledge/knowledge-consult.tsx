@@ -1,5 +1,7 @@
 'use client';
 
+// Consult navigation - return to the catalog and submit card review actions.
+import Link from 'next/link';
 import { useActionState } from 'react';
 import {
   publishKnowledgeCardAction,
@@ -45,9 +47,9 @@ export function KnowledgeConsult({ document, cards, originalUrl, actorRole, lead
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8">
       <header>
-        <a href="/settings/knowledge" className="text-sm text-muted">
+        <Link href="/settings/knowledge" className="text-sm text-muted">
           {copy.backToCatalog}
-        </a>
+        </Link>
         <h1 className="mt-2 text-2xl font-bold">{document.title}</h1>
         <p className="mt-1 text-sm text-muted">
           {copy.status}: {copy.indexStatuses[document.indexStatus as keyof typeof copy.indexStatuses] ?? document.indexStatus}

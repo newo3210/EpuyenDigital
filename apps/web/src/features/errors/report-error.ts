@@ -61,7 +61,7 @@ export async function reportError(request: ReportErrorRequest, deps: ReportError
       url: report.url,
       stack: report.stack,
       note: report.note,
-      digestRef: digestRef(report.digest),
+      digestRef: await digestRef(report.digest),
     },
     traceId: report.traceId,
     orgId: profile.orgId,

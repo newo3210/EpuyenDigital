@@ -4,18 +4,30 @@
 > **Ubicación:** raíz del repo `STUDENT_DECISION_LOG.md`.
 > Se actualiza cada vez que se cierra un módulo o un cambio de OpenSpec.
 
-**Última actualización:** 2026-12-24  
-**Change relacionado:** `openspec/changes/prod-schema-bridge` (puesta al día del esquema de producción). Los changes de conocimiento siguen sin archivar hasta el OK humano.
+**Última actualización:** 2026-12-25  
+**Change relacionado:** `openspec/changes/vercel-shared-build` (el build del panel en Vercel) y `openspec/changes/prod-schema-bridge` (puesta al día del esquema de producción). Los changes de conocimiento siguen sin archivar hasta el OK humano.
+
+## Build del panel (2026-12-25)
+
+Vercel compilaba `@epuyen/shared` y fallaba porque no encontraba los tipos de Node. Un `npm ci` corrido dentro de `apps/web` instala el workspace web y deja afuera las devDependencies de la raíz, entre ellas `@types/node`. El mismo comando en la raíz sí las instala y el compilado de shared termina bien.
+
+Después de ese paso, `next build` todavía fallaba. Los componentes de cliente importan `@epuyen/shared`, y ese barrel exportaba el cifrado de credenciales, que usa `node:crypto`. El hook de errores también hasheaba el digest con `node:crypto`. El cifrado quedó en `@epuyen/shared/credentials`, solo para código de servidor. El digest de error usa Web Crypto y conserva el mismo prefijo de letras.
+
+`next build` también typechequea `vitest.config.ts` y los tests, así que el install del panel tiene que dejar `vitest` y `@vitejs/plugin-react`. Dos links del catálogo pasaron a `next/link` porque el lint del build los rechazaba.
+
+El preview de Vercel también necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Esas dos variables públicas quedaron disponibles en Preview, reutilizando los valores de Production. La clave de service role y `AUTH_ORG_SLUG` siguen solo en Production.
+
+Esto no cambia la base. El worker publicado sigue llamando a `complete_animal_registration` con `p_area_id`.
 
 ## Puente de esquema a producción (2026-12-24)
 
 La base de producción se había quedado en el esquema de Inspectoría. `main` siguió con otra cadena de migraciones: la tabla `areas` de producción exige `slug` y no tiene `is_default`, así que la migración de áreas de `main` no podía crear el índice del área por defecto.
 
-El puente no borra filas. Agrega las columnas que faltan, deja Inspectoría con su mismo id y crea Mesa de Entrada como área por defecto. Los mensajes, ciudadanos, animales y jobs siguen. El estado de la línea pasa de `active` a `disconnected`, que es el vocabulario de la migración del canal. El panel que está publicado mira `connection_state`.
+El puente no borra filas. Agrega las columnas que faltan, deja Inspectoría con su mismo id y crea Mesa de Entrada como área por defecto. Los mensajes, ciudadanos, animales y jobs siguen. El estado de la línea pasa de `active` a `disconnected`, que es el vocabulario de la migración del canal. El panel de `main` mira `connection_state`.
 
 No se volvieron a meter en `main` los siete archivos de Inspectoría: esos archivos obligan `username` en `profiles`, y los tests actuales insertan perfiles sin ese dato. El historial de producción ahora coincide con los archivos de `main`. Las columnas y funciones de Inspectoría siguen en la base.
 
-Esto actualiza el esquema. No publica la app de `main`. El deploy de Vercel sigue fallando por `@types/node`, y el worker publicado todavía llama a `complete_animal_registration` con `p_area_id`.
+Esto actualiza el esquema. El worker publicado todavía llama a `complete_animal_registration` con `p_area_id`.
 
 ## Extracción por página (2026-12-24)
 
