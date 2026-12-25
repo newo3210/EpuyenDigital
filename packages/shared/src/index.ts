@@ -1,4 +1,4 @@
-// Public API - foundation helpers + pet-registry + WhatsApp channel shared by web and worker.
+// Public API - client-safe helpers shared by web and worker. Credential crypto is exported from ./credentials.
 
 export * from './contracts/index.js';
 export * from './redact.js';
@@ -7,7 +7,6 @@ export * from './trace.js';
 export * from './infrastructure/env.js';
 export * from './infrastructure/openai-compatible.js';
 export * from './infrastructure/send-mode.js';
-export * from './infrastructure/credentials.js';
 export * from './registration/phone.js';
 export * from './registration/municipal-id.js';
 export * from './registration/document.js';

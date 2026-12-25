@@ -10,6 +10,7 @@ export default defineProject({
     dedupe: ['react', 'react-dom'],
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@epuyen/shared/credentials': path.resolve(__dirname, '../../packages/shared/src/infrastructure/credentials.ts'),
       '@epuyen/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
       react: path.resolve(__dirname, '../../node_modules/react'),
       'react-dom': path.resolve(__dirname, '../../node_modules/react-dom'),

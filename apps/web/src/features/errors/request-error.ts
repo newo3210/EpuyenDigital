@@ -25,11 +25,11 @@ function firstHeader(value: string | string[] | undefined): string | undefined {
 }
 
 // Request error mapper - unhandled server error to a log input, or null for Next control flow.
-export function toRequestErrorLog(
+export async function toRequestErrorLog(
   error: unknown,
   request: RequestErrorInfo,
   context: RequestErrorContext,
-): LogErrorInput | null {
+): Promise<LogErrorInput | null> {
   const digest = typeof error === 'object' && error && 'digest' in error ? String(error.digest) : undefined;
   if (digest && CONTROL_FLOW_DIGEST_RE.test(digest)) return null;
 
@@ -38,7 +38,7 @@ export function toRequestErrorLog(
     level: 'error',
     message: error instanceof Error ? error.message : String(error),
     details: {
-      digestRef: digestRef(digest),
+      digestRef: await digestRef(digest),
       stack: error instanceof Error ? error.stack : undefined,
       path: request.path,
       method: request.method,

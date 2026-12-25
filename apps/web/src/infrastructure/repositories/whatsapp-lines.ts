@@ -1,9 +1,6 @@
-import {
-  decryptSecret,
-  encryptSecret,
-  looksLikeCiphertext,
-  type Database,
-} from '@epuyen/shared';
+// Shared contracts and credential crypto - line rows plus server-only secret encryption.
+import { type Database } from '@epuyen/shared';
+import { decryptSecret, encryptSecret, looksLikeCiphertext } from '@epuyen/shared/credentials';
 import { whatsappLineSchema, type WhatsappLine } from '@/contracts/whatsapp-lines';
 import { RepositoryError, type DbClient } from './errors';
 
